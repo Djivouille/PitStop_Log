@@ -1,0 +1,773 @@
+"""Export PDF du carnet d'entretien — 100 % Python pur (stdlib), sans dépendance.
+
+Génère un PDF A4 : page de garde (photo + infos du véhicule), tableau de tous
+les entretiens (tri chronologique), puis les pièces jointes : images en pleine
+page et factures PDF fusionnées page par page. Si un PDF joint est illisible
+ou chiffré, une page-annexe (infos + lien) est ajoutée à la place.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import zlib
+from datetime import date, datetime
+from typing import Any
+
+PAGE_W = 595.27  # A4 en points
+PAGE_H = 841.89
+MARGIN = 42.0
+CONTENT_W = PAGE_W - 2 * MARGIN
+
+EXPORTS_DIR = "www/pitstop_log/exports"
+EXPORTS_URL_PREFIX = "/local/pitstop_log/exports"
+INVOICE_DIR = "www/pitstop_log/invoices"
+PHOTOS_DIR = "www/pitstop_log/photos"
+
+LABELS = {
+    "fr": {
+        "cover_title": "Carnet d'entretien",
+        "exported": "Exporté le",
+        "odometer": "Kilométrage",
+        "history_title": "Historique des entretiens",
+        "attachments": "Pièces jointes",
+        "no_attachments": "Aucune pièce jointe.",
+        "no_entries": "Aucune entrée dans le carnet.",
+        "annex": "Pièce jointe non intégrable",
+        "annex_hint": "Ce document n'a pas pu être fusionné automatiquement.",
+        "open_link": "Lien :",
+        "brand_model": "Marque · modèle",
+        "registration": "Immatriculation",
+        "purchase_date": "Date d'achat",
+        "col_date": "Date",
+        "col_km": "Km",
+        "col_actions": "Natures",
+        "col_cost": "Coût",
+        "col_file": "Fichier",
+        "page": "Page",
+    },
+    "en": {
+        "cover_title": "Maintenance logbook",
+        "exported": "Exported on",
+        "odometer": "Odometer",
+        "history_title": "Maintenance history",
+        "attachments": "Attachments",
+        "no_attachments": "No attachments.",
+        "no_entries": "No entries in the logbook.",
+        "annex": "Attachment not embeddable",
+        "annex_hint": "This document could not be merged automatically.",
+        "open_link": "Link:",
+        "brand_model": "Brand · model",
+        "registration": "Registration",
+        "purchase_date": "Purchase date",
+        "col_date": "Date",
+        "col_km": "Km",
+        "col_actions": "Natures",
+        "col_cost": "Cost",
+        "col_file": "File",
+        "page": "Page",
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# Utilitaires texte / dates
+# ---------------------------------------------------------------------------
+
+def _pdf_str(text: Any) -> bytes:
+    """Chaîne PDF entre parenthèses, encodée WinAnsi (accents FR OK)."""
+    raw = str(text if text is not None else "").encode("cp1252", "replace")
+    raw = raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+    return b"(" + raw + b")"
+
+
+def _fmt_date(iso: str, lang: str) -> str:
+    """AAAA-MM-JJ -> format d'affichage selon la langue."""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", str(iso or ""))
+    if not m:
+        return str(iso or "")
+    y, mo, d = m.groups()
+    if lang == "en":
+        return f"{mo}/{d}/{y}"
+    if lang == "fr":
+        return f"{d}/{mo}/{y}"
+    return f"{y}-{mo}-{d}"
+
+
+def _truncate(text: str, max_chars: int) -> str:
+    if len(text) <= max_chars:
+        return text
+    return text[: max(0, max_chars - 1)] + "…"
+
+
+# ---------------------------------------------------------------------------
+# Mini writer PDF
+# ---------------------------------------------------------------------------
+
+class PdfDoc:
+    """Writer PDF minimal : catalogue, arbre de pages, textes, images."""
+
+    def __init__(self) -> None:
+        # objs[i] = objet i (l'index 0 est un placeholder) :
+        # 1 = catalogue, 2 = pages, 3 = F1, 4 = F2
+        self.objs: list[bytes] = [
+            b"",
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [] /Count 0 >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+        ]
+        self.page_nums: list[int] = []
+        self.images: dict[str, int] = {}
+
+    def _new(self, body: bytes) -> int:
+        self.objs.append(body)
+        return len(self.objs) - 1  # index == numéro d'objet (objs[0] = placeholder)
+
+    # -- images ------------------------------------------------------------
+
+    def add_jpeg(self, data: bytes) -> str:
+        w, h = _jpeg_size(data)
+        name = f"Im{len(self.images) + 1}"
+        body = (
+            b"<< /Type /XObject /Subtype /Image /Width %d /Height %d "
+            b"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n"
+            % (w, h, len(data))
+        ) + data + b"\nendstream"
+        self.images[name] = self._new(body)
+        return name
+
+    def add_rgb(self, w: int, h: int, rgb: bytes) -> str:
+        name = f"Im{len(self.images) + 1}"
+        comp = zlib.compress(rgb, 6)
+        body = (
+            b"<< /Type /XObject /Subtype /Image /Width %d /Height %d "
+            b"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n"
+            % (w, h, len(comp))
+        ) + comp + b"\nendstream"
+        self.images[name] = self._new(body)
+        return name
+
+    # -- pages -------------------------------------------------------------
+
+    def add_page(self, ops: list[bytes]) -> int:
+        content = zlib.compress(b"\n".join(ops), 6)
+        cnum = self._new(
+            b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(content)
+            + content
+            + b"\nendstream"
+        )
+        xobj = b""
+        if self.images:
+            xobj = b" /XObject << " + b" ".join(
+                b"/%s %d 0 R" % (name.encode(), num) for name, num in self.images.items()
+            ) + b" >>"
+        pnum = self._new(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] "
+            b"/Resources << /Font << /F1 3 0 R /F2 4 0 R >>%s >> /Contents %d 0 R >>"
+            % (PAGE_W, PAGE_H, xobj, cnum)
+        )
+        self.page_nums.append(pnum)
+        return pnum
+
+    # -- fusion d'un PDF existant ------------------------------------------
+
+    def import_pdf(self, data: bytes) -> int:
+        """Fusionne les pages d'un PDF existant. Retourne le nombre de pages ajoutées."""
+        if b"/Encrypt" in data:
+            raise ValueError("PDF chiffré")
+        objs = _parse_pdf_objects(data)
+        cat_num, cat_body = _find_catalog(objs)
+        m = re.search(rb"/Pages\s+(\d+)\s+0\s+R", cat_body)
+        if not m:
+            raise ValueError("pas de /Pages")
+        pages_body = objs.get(int(m.group(1)))
+        if pages_body is None:
+            raise ValueError("objet /Pages introuvable")
+        kids_m = re.search(rb"/Kids\s*\[(.*?)\]", pages_body, re.S)
+        if not kids_m:
+            raise ValueError("pas de /Kids")
+        kid_nums = [int(x) for x in re.findall(rb"(\d+)\s+0\s+R", kids_m.group(1))]
+        if not kid_nums:
+            raise ValueError("pas de pages")
+
+        old_nums = sorted(objs)
+        base = len(self.objs)
+        mapping = {old: base + i for i, old in enumerate(old_nums)}
+        for old in old_nums:
+            body = objs[old]
+            head, stream = _split_stream(body)
+            # réécriture des références hors flux uniquement
+            head = re.sub(
+                rb"(\d+)\s+(\d+)\s+R",
+                lambda mm: b"%d %s R"
+                % (mapping.get(int(mm.group(1)), int(mm.group(1))), mm.group(2)),
+                head,
+            )
+            new_body = head + (b"stream\n" + stream + b"\nendstream" if stream is not None else b"")
+            self.objs.append(new_body)
+        # les pages importées pointent vers notre arbre /Pages (objet 2)
+        added = 0
+        for old in kid_nums:
+            new = mapping[old]
+            self.objs[new] = re.sub(
+                rb"/Parent\s+\d+\s+0\s+R", b"/Parent 2 0 R", self.objs[new]
+            )
+            self.page_nums.append(new)
+            added += 1
+        return added
+
+    # -- sérialisation -------------------------------------------------------
+
+    def build(self) -> bytes:
+        kids = b" ".join(b"%d 0 R" % n for n in self.page_nums)
+        self.objs[2] = (
+            b"<< /Type /Pages /Kids [" + kids + b"] /Count %d >>" % len(self.page_nums)
+        )
+        out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+        offsets = [0] * len(self.objs)
+        for i in range(1, len(self.objs)):
+            offsets[i] = len(out)
+            out += b"%d 0 obj\n" % i + self.objs[i] + b"\nendobj\n"
+        xref_pos = len(out)
+        n = len(self.objs)
+        out += b"xref\n0 %d\n" % n
+        out += b"0000000000 65535 f \n"
+        for i in range(1, n):
+            out += b"%010d 00000 n \n" % offsets[i]
+        out += (
+            b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n"
+            % (n, xref_pos)
+        )
+        return bytes(out)
+
+
+# ---------------------------------------------------------------------------
+# Opérateurs de contenu (bytes)
+# ---------------------------------------------------------------------------
+
+def op_text(x: float, y: float, size: float, bold: bool, text: Any) -> bytes:
+    font = b"F2" if bold else b"F1"
+    return b"BT /" + font + b" %.1f Tf %.1f %.1f Td " % (size, x, y) + _pdf_str(text) + b" Tj ET"
+
+
+def op_text_centered(y: float, size: float, bold: bool, text: Any) -> bytes:
+    approx_w = len(str(text)) * size * 0.5
+    return op_text((PAGE_W - approx_w) / 2, y, size, bold, text)
+
+
+def op_line(x1: float, y1: float, x2: float, y2: float, w: float = 0.7) -> bytes:
+    return b"%.2f w %.1f %.1f m %.1f %.1f l S" % (w, x1, y1, x2, y2)
+
+
+def op_image(name: str, x: float, y: float, w: float, h: float) -> bytes:
+    return b"q %.2f 0 0 %.2f %.2f %.2f cm /%s Do Q" % (w, h, x, y, name.encode())
+
+
+def op_footer(page_index: int, total_hint: str, lang: str) -> bytes:
+    label = LABELS.get(lang, LABELS["en"])["page"]
+    return op_text_centered(28, 8, False, f"{total_hint} — {label} {page_index}")
+
+
+# ---------------------------------------------------------------------------
+# Décodage images (stdlib uniquement)
+# ---------------------------------------------------------------------------
+
+def _jpeg_size(data: bytes) -> tuple[int, int]:
+    """Lire la taille d'un JPEG via son marqueur SOF."""
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            h = int.from_bytes(data[i + 5 : i + 7], "big")
+            w = int.from_bytes(data[i + 7 : i + 9], "big")
+            return w, h
+        if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
+        i += 2 + seg_len
+    raise ValueError("SOF introuvable")
+
+
+def _png_to_rgb(data: bytes) -> tuple[int, int, bytes]:
+    """Décoder un PNG (8 bits, non interlacé) en RGB brut. Lève ValueError sinon."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("pas un PNG")
+    pos = 8
+    w = h = None
+    bit_depth = color_type = None
+    interlace = 0
+    idat = bytearray()
+    palette = b""
+    while pos + 8 <= len(data):
+        length = int.from_bytes(data[pos : pos + 4], "big")
+        ctype = data[pos + 4 : pos + 8]
+        chunk = data[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            w = int.from_bytes(chunk[0:4], "big")
+            h = int.from_bytes(chunk[4:8], "big")
+            bit_depth = chunk[8]
+            color_type = chunk[9]
+            interlace = chunk[12]
+        elif ctype == b"PLTE":
+            palette = chunk
+        elif ctype == b"IDAT":
+            idat += chunk
+        elif ctype == b"IEND":
+            break
+    if w is None or bit_depth != 8 or interlace != 0:
+        raise ValueError("PNG non supporté (bit depth/interlace)")
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type)
+    if channels is None:
+        raise ValueError("PNG color type non supporté")
+    raw = zlib.decompress(bytes(idat))
+    stride = w * channels
+    out = bytearray()
+    prev = bytearray(stride)
+    p = 0
+    for _y in range(h):
+        f = raw[p]
+        line = bytearray(raw[p + 1 : p + 1 + stride])
+        p += 1 + stride
+        if f == 1:  # Sub
+            for i in range(channels, stride):
+                line[i] = (line[i] + line[i - channels]) & 0xFF
+        elif f == 2:  # Up
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif f == 3:  # Average
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                line[i] = (line[i] + (a + prev[i]) // 2) & 0xFF
+        elif f == 4:  # Paeth
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                b = prev[i]
+                c = prev[i - channels] if i >= channels else 0
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 0xFF
+        elif f != 0:
+            raise ValueError("filtre PNG inconnu")
+        # conversion en RGB (alpha composité sur blanc)
+        for x in range(w):
+            s = x * channels
+            if color_type == 0:
+                g = line[s]
+                out += bytes((g, g, g))
+            elif color_type == 2:
+                out += line[s : s + 3]
+            elif color_type == 3:
+                idx = line[s] * 3
+                out += palette[idx : idx + 3]
+            elif color_type == 4:
+                g, a = line[s], line[s + 1]
+                out += bytes(((g * a + 255 * (255 - a)) // 255,) * 3)
+            else:  # 6 RGBA
+                r, g, b, a = line[s], line[s + 1], line[s + 2], line[s + 3]
+                out += bytes(
+                    (
+                        (r * a + 255 * (255 - a)) // 255,
+                        (g * a + 255 * (255 - a)) // 255,
+                        (b * a + 255 * (255 - a)) // 255,
+                    )
+                )
+        prev = line
+    return w, h, bytes(out)
+
+
+# ---------------------------------------------------------------------------
+# Parseur PDF (pour la fusion) — xref classique, xref stream, balayage brut
+# ---------------------------------------------------------------------------
+
+def _read_obj_at(data: bytes, offset: int) -> bytes:
+    m = re.match(rb"\d+\s+\d+\s+obj\b", data[offset : offset + 32])
+    if not m:
+        raise ValueError("pas un objet")
+    start = offset + m.end()
+    end = data.find(b"endobj", start)
+    if end == -1:
+        raise ValueError("endobj manquant")
+    return data[start:end].strip(b"\r\n ")
+
+
+def _split_stream(body: bytes) -> tuple[bytes, bytes | None]:
+    """Sépare l'en-tête (dict) du flux : head ne contient PAS le mot 'stream'."""
+    m = re.search(rb"stream\r?\n", body)
+    if not m:
+        return body, None
+    end = body.rfind(b"endstream")
+    if end == -1:
+        return body, None
+    return body[: m.start()], body[m.end() : end]
+
+
+def _parse_classic_xref(data: bytes, pos: int) -> tuple[dict[int, Any], int | None]:
+    m = re.match(rb"xref\s+(\d+)\s+(\d+)\s*\r?\n", data[pos : pos + 64])
+    if not m:
+        raise ValueError("pas une xref classique")
+    start, count = int(m.group(1)), int(m.group(2))
+    entries: dict[int, Any] = {}
+    off = pos + m.end()
+    for i in range(count):
+        line = data[off + i * 20 : off + (i + 1) * 20]
+        mm = re.match(rb"(\d{10})\s(\d{5})\s([fn])", line)
+        if mm and mm.group(3) == b"n":
+            entries[start + i] = int(mm.group(1))
+    prev_m = re.search(rb"/Prev\s+(\d+)", data[pos : pos + 2048])
+    return entries, (int(prev_m.group(1)) if prev_m else None)
+
+
+def _parse_xref_stream(data: bytes, pos: int) -> tuple[dict[int, Any], int | None]:
+    body = _read_obj_at(data, pos)
+    head, stream = _split_stream(body)
+    if stream is None:
+        raise ValueError("xref stream sans flux")
+    if b"/FlateDecode" in head:
+        stream = zlib.decompress(stream)
+    w_m = re.search(rb"/W\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s*\]", head)
+    if not w_m:
+        raise ValueError("pas de /W")
+    w0, w1, w2 = (int(x) for x in w_m.groups())
+    size_m = re.search(rb"/Size\s+(\d+)", head)
+    size = int(size_m.group(1)) if size_m else 0
+    idx_m = re.search(rb"/Index\s*\[(.*?)\]", head, re.S)
+    idx = [int(x) for x in re.findall(rb"\d+", idx_m.group(1))] if idx_m else [0, size]
+    entries: dict[int, Any] = {}
+    p = 0
+    for k in range(0, len(idx) - 1, 2):
+        start, count = idx[k], idx[k + 1]
+        for j in range(count):
+            if p + w0 + w1 + w2 > len(stream):
+                break
+            ftype = int.from_bytes(stream[p : p + w0] or b"\x00", "big")
+            f2 = int.from_bytes(stream[p + w0 : p + w0 + w1] or b"\x00", "big")
+            f3 = int.from_bytes(stream[p + w0 + w1 : p + w0 + w1 + w2] or b"\x00", "big")
+            p += w0 + w1 + w2
+            if ftype == 1:
+                entries[start + j] = f2
+            elif ftype == 2:
+                entries[start + j] = (f2, f3)
+    prev_m = re.search(rb"/Prev\s+(\d+)", head)
+    return entries, (int(prev_m.group(1)) if prev_m else None)
+
+
+def _expand_object_streams(data: bytes, objs: dict[int, bytes], entries: dict[int, Any]) -> None:
+    """Développer les objets compressés des /ObjStm (xref type 2)."""
+    stm_cache: dict[int, tuple[int, bytes, int]] = {}
+    for num, entry in list(entries.items()):
+        if not isinstance(entry, tuple):
+            continue
+        stm_num, idx = entry
+        if stm_num not in stm_cache:
+            body = objs.get(stm_num)
+            if body is None and isinstance(entries.get(stm_num), int):
+                body = _read_obj_at(data, entries[stm_num])
+            if body is None:
+                continue
+            head, stream = _split_stream(body)
+            if stream is None:
+                continue
+            if b"/FlateDecode" in head:
+                stream = zlib.decompress(stream)
+            n_m = re.search(rb"/N\s+(\d+)", head)
+            f_m = re.search(rb"/First\s+(\d+)", head)
+            if not n_m or not f_m:
+                continue
+            stm_cache[stm_num] = (int(f_m.group(1)), stream, int(n_m.group(1)))
+        first, raw, n = stm_cache[stm_num]
+        header = raw[:first].split()
+        if len(header) < 2 * n:
+            continue
+        pairs = [(int(header[2 * i]), int(header[2 * i + 1])) for i in range(n)]
+        if idx >= n:
+            continue
+        objnum, off = pairs[idx]
+        end = pairs[idx + 1][1] if idx + 1 < n else len(raw) - first
+        objs[objnum] = raw[first + off : first + end].strip(b"\r\n ")
+
+
+def _parse_pdf_objects(data: bytes) -> dict[int, bytes]:
+    """Retourne {numéro: corps brut de l'objet}."""
+    entries: dict[int, Any] = {}
+    pos = None
+    for m in re.finditer(rb"startxref\s+(\d+)", data):
+        pos = int(m.group(1))
+    if pos is not None:
+        seen: set[int] = set()
+        while pos and pos not in seen and pos < len(data):
+            seen.add(pos)
+            try:
+                if data[pos : pos + 4] == b"xref":
+                    new_entries, prev = _parse_classic_xref(data, pos)
+                else:
+                    new_entries, prev = _parse_xref_stream(data, pos)
+                entries.update(new_entries)
+                pos = prev
+            except Exception:
+                break
+    objs: dict[int, bytes] = {}
+    for num, entry in entries.items():
+        if isinstance(entry, int):
+            try:
+                objs[num] = _read_obj_at(data, entry)
+            except Exception:
+                pass
+    _expand_object_streams(data, objs, entries)
+    if not objs:
+        # repli : balayage brut des « N G obj ... endobj »
+        for m in re.finditer(rb"(\d+)\s+(\d+)\s+obj\b", data):
+            num = int(m.group(1))
+            end = data.find(b"endobj", m.end())
+            if end != -1 and num not in objs:
+                objs[num] = data[m.end() : end].strip(b"\r\n ")
+    if not objs:
+        raise ValueError("aucun objet PDF trouvé")
+    return objs
+
+
+def _find_catalog(objs: dict[int, bytes]) -> tuple[int, bytes]:
+    for num, body in objs.items():
+        if re.search(rb"/Type\s*/Catalog", body):
+            return num, body
+    raise ValueError("catalogue introuvable")
+
+
+# ---------------------------------------------------------------------------
+# Mise en page du carnet
+# ---------------------------------------------------------------------------
+
+def _file_path(config_path: str, sub_dir: str, url: str) -> str:
+    name = os.path.basename(str(url).split("?")[0])
+    return os.path.join(config_path, sub_dir, name)
+
+
+def _read_bytes(path: str) -> bytes | None:
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _cover_page(doc: PdfDoc, config_path: str, vehicle: dict, lang: str, page_index: int) -> None:
+    L = LABELS.get(lang, LABELS["en"])
+    ops: list[bytes] = []
+    ops.append(op_text_centered(PAGE_H - 90, 24, True, L["cover_title"]))
+    ops.append(op_text_centered(PAGE_H - 118, 16, False, vehicle.get("name") or ""))
+    photo_url = vehicle.get("photo") or ""
+    photo_data = _read_bytes(_file_path(config_path, PHOTOS_DIR, photo_url)) if photo_url else None
+    info_y = PAGE_H - 170
+    if photo_data:
+        try:
+            if photo_data[:2] == b"\xff\xd8":
+                name = doc.add_jpeg(photo_data)
+            elif photo_data[:8] == b"\x89PNG\r\n\x1a\n":
+                w, h, rgb = _png_to_rgb(photo_data)
+                name = doc.add_rgb(w, h, rgb)
+            else:
+                name = None
+            if name:
+                iw, ih = _jpeg_size(photo_data) if photo_data[:2] == b"\xff\xd8" else (w, h)
+                box_w, box_h = 260.0, 260.0
+                scale = min(box_w / iw, box_h / ih)
+                dw, dh = iw * scale, ih * scale
+                ops.append(op_image(name, (PAGE_W - dw) / 2, info_y - dh, dw, dh))
+                info_y -= dh + 24
+        except Exception:
+            pass
+    brand_model = " · ".join(x for x in [vehicle.get("brand"), vehicle.get("model")] if x)
+    if vehicle.get("model_year"):
+        brand_model += f" ({vehicle['model_year']})"
+    today = date.today().isoformat()
+    lines = [
+        (L["brand_model"], brand_model or "—"),
+        (L["registration"], vehicle.get("registration") or "—"),
+        (L["purchase_date"], _fmt_date(vehicle.get("purchase_date") or "", lang) or "—"),
+        (L["odometer"], f"{vehicle.get('odometer', 0):,} km".replace(",", " "),),
+        (L["exported"], _fmt_date(today, lang)),
+    ]
+    y = info_y
+    for label, value in lines:
+        ops.append(op_text(MARGIN + 60, y, 11, True, label + " :"))
+        ops.append(op_text(MARGIN + 200, y, 11, False, value))
+        y -= 22
+    ops.append(op_footer(page_index, str(vehicle.get("name") or ""), lang))
+    doc.add_page(ops)
+
+
+def _table_pages(doc: PdfDoc, entries: list[dict], lang: str, start_index: int) -> int:
+    L = LABELS.get(lang, LABELS["en"])
+    cols = [
+        (L["col_date"], 70),
+        (L["col_km"], 55),
+        (L["col_actions"], 220),
+        (L["col_cost"], 60),
+        (L["col_file"], 60),
+    ]
+    row_h = 18.0
+    top = PAGE_H - MARGIN - 40
+    bottom = MARGIN + 40
+    page_index = start_index
+    ops: list[bytes] = []
+
+    def header() -> None:
+        ops.append(op_text(MARGIN, top + 22, 15, True, f"{L['history_title']} ({len(entries)})"))
+        x = MARGIN
+        y = top
+        ops.append(op_line(MARGIN, y + 6, PAGE_W - MARGIN, y + 6, 1.2))
+        for label, width in cols:
+            ops.append(op_text(x + 3, y - 8, 9, True, label))
+            x += width
+        ops.append(op_line(MARGIN, y - 14, PAGE_W - MARGIN, y - 14, 0.7))
+        return y - 14
+
+    y = header()
+    if not entries:
+        ops.append(op_text(MARGIN, y - 20, 10, False, L["no_entries"]))
+    for h in entries:
+        if y - row_h < bottom:
+            ops.append(op_footer(page_index, L["cover_title"], lang))
+            doc.add_page(ops)
+            page_index += 1
+            ops = []
+            y = header()
+        actions = h.get("actions") or []
+        if not isinstance(actions, list):
+            actions = [actions]
+        actions_s = " + ".join(str(a) for a in actions)
+        x = MARGIN
+        vals = [
+            _fmt_date(h.get("date") or "", lang),
+            f"{h.get('km', ''):,} km".replace(",", " ") if h.get("km") is not None else "",
+            _truncate(actions_s, int(220 / 4.6)),
+            (f"{h.get('cost'):.2f} €" if h.get("cost") is not None else ""),
+            (os.path.basename(str(h.get("invoice_url") or "")).split(".")[-1].upper() if h.get("invoice_url") else ""),
+        ]
+        for (label, width), val in zip(cols, vals):
+            if label == L["col_km"] or label == L["col_cost"]:
+                w = len(str(val)) * 4.5
+                ops.append(op_text(x + width - 4 - w, y - 12, 9, False, val))
+            else:
+                ops.append(op_text(x + 3, y - 12, 9, False, val))
+            x += width
+        y -= row_h
+        ops.append(op_line(MARGIN, y + 4, PAGE_W - MARGIN, y + 4, 0.4))
+    ops.append(op_footer(page_index, L["cover_title"], lang))
+    doc.add_page(ops)
+    return page_index + 1
+
+
+def _attachment_image_page(doc: PdfDoc, config_path: str, entry: dict, url: str, lang: str, page_index: int, with_title: bool) -> None:
+    L = LABELS.get(lang, LABELS["en"])
+    path = _file_path(config_path, INVOICE_DIR, url)
+    data = _read_bytes(path)
+    ops: list[bytes] = []
+    y_title = PAGE_H - MARGIN
+    if with_title:
+        ops.append(op_text(MARGIN, y_title, 15, True, L["attachments"]))
+        y_title -= 10
+    caption = f"{_fmt_date(entry.get('date') or '', lang)} — {entry.get('actions')} — {os.path.basename(url)}"
+    ops.append(op_text(MARGIN, y_title - 14, 9, False, _truncate(str(caption), 110)))
+    ops.append(op_line(MARGIN, y_title - 20, PAGE_W - MARGIN, y_title - 20, 0.7))
+    if data:
+        try:
+            if data[:2] == b"\xff\xd8":
+                name = doc.add_jpeg(data)
+                iw, ih = _jpeg_size(data)
+            elif data[:8] == b"\x89PNG\r\n\x1a\n":
+                iw, ih, rgb = _png_to_rgb(data)
+                name = doc.add_rgb(iw, ih, rgb)
+            else:
+                raise ValueError("format image inconnu")
+            box_w = CONTENT_W
+            box_h = y_title - 30 - (MARGIN + 30)
+            scale = min(box_w / iw, box_h / ih)
+            dw, dh = iw * scale, ih * scale
+            ops.append(op_image(name, (PAGE_W - dw) / 2, MARGIN + 30 + (box_h - dh), dw, dh))
+        except Exception:
+            ops.append(op_text(MARGIN, y_title - 40, 10, False, L["annex_hint"] + " " + os.path.basename(url)))
+    else:
+        ops.append(op_text(MARGIN, y_title - 40, 10, False, L["annex_hint"] + " " + os.path.basename(url)))
+    ops.append(op_footer(page_index, L["attachments"], lang))
+    doc.add_page(ops)
+
+
+def _annex_page(doc: PdfDoc, entry: dict, url: str, lang: str, page_index: int) -> None:
+    L = LABELS.get(lang, LABELS["en"])
+    ops: list[bytes] = []
+    ops.append(op_text(MARGIN, PAGE_H - MARGIN, 15, True, L["annex"]))
+    ops.append(op_line(MARGIN, PAGE_H - MARGIN - 8, PAGE_W - MARGIN, PAGE_H - MARGIN - 8, 0.7))
+    y = PAGE_H - MARGIN - 40
+    actions = entry.get("actions") or []
+    if not isinstance(actions, list):
+        actions = [actions]
+    ops.append(op_text(MARGIN, y, 10, False, f"{_fmt_date(entry.get('date') or '', lang)} — {' + '.join(str(a) for a in actions)}"))
+    y -= 20
+    ops.append(op_text(MARGIN, y, 10, True, L["annex_hint"]))
+    y -= 20
+    ops.append(op_text(MARGIN, y, 9, False, f"{L['open_link']} {url}"))
+    ops.append(op_footer(page_index, L["attachments"], lang))
+    doc.add_page(ops)
+
+
+def build_logbook_pdf(
+    config_path: str, vehicle: dict[str, Any], history: list[dict[str, Any]], lang: str
+) -> bytes:
+    """Construire le PDF complet du carnet. Retourne les octets du PDF."""
+    L = LABELS.get(lang, LABELS["en"])
+    doc = PdfDoc()
+    entries = sorted(
+        history, key=lambda h: str(h.get("date") or "")
+    )
+    page_index = 1
+    _cover_page(doc, config_path, vehicle, lang, page_index)
+    page_index = _table_pages(doc, entries, lang, page_index)
+    atts = [h for h in entries if h.get("invoice_url")]
+    if not atts:
+        ops = [op_text(MARGIN, PAGE_H - MARGIN, 15, True, L["attachments"]),
+               op_text(MARGIN, PAGE_H - MARGIN - 30, 10, False, L["no_attachments"]),
+               op_footer(page_index, L["attachments"], lang)]
+        doc.add_page(ops)
+        page_index += 1
+    for i, h in enumerate(atts):
+        url = str(h["invoice_url"])
+        ext = os.path.basename(url).rsplit(".", 1)[-1].lower() if "." in url else ""
+        if ext == "pdf":
+            data = _read_bytes(_file_path(config_path, INVOICE_DIR, url))
+            if data:
+                try:
+                    doc.import_pdf(data)
+                    continue
+                except Exception:
+                    pass
+            _annex_page(doc, h, url, lang, page_index)
+        else:
+            _attachment_image_page(doc, config_path, h, url, lang, page_index, with_title=(i == 0))
+        page_index += 1
+    return doc.build()
+
+
+def export_logbook_pdf(
+    config_path: str,
+    vehicle_id: str,
+    vehicle: dict[str, Any],
+    history: list[dict[str, Any]],
+    lang: str,
+) -> str:
+    """Générer le PDF et l'écrire dans www/pitstop_log/exports/. Retourne l'URL /local/."""
+    import re as _re
+
+    safe = _re.sub(r"[^a-z0-9_]+", "_", str(vehicle_id).lower()).strip("_") or "vehicle"
+    pdf = build_logbook_pdf(config_path, vehicle, history, lang)
+    out_dir = os.path.join(config_path, EXPORTS_DIR)
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, f"{safe}.pdf")
+    with open(out_path, "wb") as f:
+        f.write(pdf)
+    return f"{EXPORTS_URL_PREFIX}/{safe}.pdf"

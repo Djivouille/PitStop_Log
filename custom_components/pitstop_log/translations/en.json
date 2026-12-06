@@ -532,6 +532,16 @@
           "description": "Date of the reading to delete (YYYY-MM-DD)."
         }
       }
+    },
+    "export_pdf": {
+      "name": "Export logbook as PDF",
+      "description": "Generates a full PDF of the maintenance logbook: cover page (vehicle photo and info), table of all entries, then attachments (full-page images, merged invoice PDFs). The file is written to www/pitstop_log/exports/ and served via /local/.",
+      "fields": {
+        "vehicle_id": {
+          "name": "Vehicle",
+          "description": "Vehicle id or name."
+        }
+      }
     }
   },
   "plan_names": {

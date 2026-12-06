@@ -109,7 +109,7 @@ everything directly from the card**:
 - ⚙️ gear icon in the header → brand, model, year, photo, registration, purchase date;
 - ➕ “Add a logbook entry” button → full form (multiple natures, invoice);
 - ⚙️ gear icon on the logbook section → full logbook management;
-- 🖨️ printer icon on the logbook section → **PDF export** of the whole logbook (cover page with photo & vehicle info, table of all entries, then one page per attachment) via the browser print dialog → “Save as PDF”;
+- 🖨️ printer icon on the logbook section → **PDF export** of the whole logbook, generated server-side (pure Python, no dependency): cover page with photo & vehicle info, table of all entries, then one page per attachment (full-page images, invoice PDFs merged page by page). The PDF is written to `/local/pitstop_log/exports/` and opened in a new tab;
 - ⚙️ gear icon on the upcoming natures section → add / ✎ edit / ✖ delete maintenance natures;
 - 🖱️ click the Odometer cell → native Home Assistant chart.
 
@@ -157,6 +157,7 @@ the stored name stays the stable ID, only the display changes.
 | `pitstop_log.add_maintenance_plan` | Add a periodic maintenance nature. |
 | `pitstop_log.update_maintenance_plan` | Edit a maintenance nature (name, km/month intervals). |
 | `pitstop_log.delete_maintenance_plan` | Delete a maintenance nature (logbook entries kept). |
+| `pitstop_log.export_pdf` | Generates the full logbook PDF (cover, table, attachments incl. merged invoice PDFs) into `www/pitstop_log/exports/`, served at `/local/pitstop_log/exports/`. |
 
 Example — add a logbook entry with an invoice:
 

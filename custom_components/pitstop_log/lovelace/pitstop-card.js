@@ -1301,8 +1301,33 @@ class PitstopCard extends HTMLElement {
       .replace(/"/g, "&quot;");
   }
 
-  /** Exporte le carnet complet : aper\u00e7u d'impression (PDF) via une iframe cach\u00e9e. */
+  /** Exporte le carnet en PDF : service serveur, puis ouverture du fichier genere. */
   _exportPdf() {
+    const main = this._findMainSensor();
+    const attrs = (main && main.attributes) || {};
+    const vehicleId = attrs.vehicle_id;
+    if (!vehicleId) {
+      this._exportPdfPrint();
+      return;
+    }
+    const win = window.open("", "_blank");
+    this._hass
+      .callService("pitstop_log", "export_pdf", { vehicle_id: vehicleId })
+      .then(
+        () => {
+          if (win)
+            win.location =
+              "/local/pitstop_log/exports/" + encodeURIComponent(vehicleId) + ".pdf";
+        },
+        () => {
+          if (win) win.close();
+          this._exportPdfPrint();
+        }
+      );
+  }
+
+  /** Repli : export via l'aper\u00e7u d'impression (PDF) dans une iframe cachee. */
+  _exportPdfPrint() {
     const main = this._findMainSensor();
     const attrs = (main && main.attributes) || {};
     const entities = this._findEntities();

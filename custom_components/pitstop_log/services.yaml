@@ -454,3 +454,19 @@ delete_odometer_point:
       example: "2026-11-16"
       selector:
         date:
+
+export_pdf:
+  name: Exporter le carnet en PDF
+  description: >-
+    Génère un PDF complet du carnet d'entretien : page de garde (photo et
+    infos du véhicule), tableau de tous les entretiens, puis les pièces
+    jointes (images pleine page, factures PDF fusionnées). Le fichier est
+    écrit dans www/pitstop_log/exports/ et servi via /local/.
+  fields:
+    vehicle_id:
+      name: Véhicule
+      description: Identifiant ou nom du véhicule.
+      required: true
+      example: "moto_yamaha"
+      selector:
+        text:

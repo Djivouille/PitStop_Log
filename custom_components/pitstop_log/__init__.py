@@ -57,7 +57,9 @@ from .const import (
     SERVICE_UPDATE_REGISTRATION,
     SERVICE_UPDATE_PURCHASE_DATE,
     SERVICE_UPDATE_BRAND_MODEL,
+    SERVICE_EXPORT_PDF,
 )
+from . import pdf_export
 from .coordinator import (
     PitStopDataUpdateCoordinator,
     async_get_or_create_coordinator,
@@ -435,6 +437,31 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
                 vol.Required("index"): int,
             }
         ),
+    )
+
+    async def handle_export_pdf(call: ServiceCall) -> None:
+        """Service : générer le PDF complet du carnet d'entretien."""
+        vehicle_id = coordinator.find_vehicle_id(call.data["vehicle_id"])
+        if vehicle_id is None:
+            raise ServiceValidationError(f"Véhicule inconnu : {call.data['vehicle_id']}")
+        vehicle = coordinator.get_vehicle(vehicle_id)
+        if vehicle is None:
+            raise ServiceValidationError(f"Véhicule inconnu : {call.data['vehicle_id']}")
+        history = coordinator.get_history(vehicle_id)
+        lang = getattr(hass.config, "language", "fr") or "fr"
+        url = await hass.async_add_executor_job(
+            pdf_export.export_logbook_pdf,
+            hass.config.path(),
+            vehicle_id,
+            vehicle,
+            history,
+            lang,
+        )
+        _LOGGER.info("Carnet PDF exporté pour %s : %s", vehicle_id, url)
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_EXPORT_PDF, handle_export_pdf,
+        schema=vol.Schema({vol.Required("vehicle_id"): str}),
     )
     return True
 

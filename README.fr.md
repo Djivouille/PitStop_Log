@@ -109,7 +109,7 @@ modifier directement depuis la carte** :
 - ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat ;
 - ➕ bouton « Ajouter une entrée au carnet » → formulaire complet (natures multiples, facture) ;
 - ⚙️ roue crantée de la section carnet d'entretien → gestion complète du carnet ;
-- 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet (page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe) via la boîte de dialogue d'impression du navigateur → « Enregistrer au format PDF » ;
+- 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet, généré côté serveur (Python pur, sans dépendance) : page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe (images pleine page, factures PDF fusionnées page par page). Le PDF est écrit dans `/local/pitstop_log/exports/` et ouvert dans un nouvel onglet ;
 - ⚙️ roue crantée de la section natures à faire → ajout / ✎ modification / ✖ suppression des natures d'entretien ;
 - 🖱️ clic sur la cellule Kilométrage → graphique natif Home Assistant.
 
@@ -157,6 +157,7 @@ le nom stocké reste l'identifiant stable, seul l'affichage change.
 | `pitstop_log.add_maintenance_plan` | Ajoute une nature d'entretien périodique. |
 | `pitstop_log.update_maintenance_plan` | Modifie une nature d'entretien (nom, intervalles km/mois). |
 | `pitstop_log.delete_maintenance_plan` | Supprime une nature d'entretien (entrées du carnet conservées). |
+| `pitstop_log.export_pdf` | Génère le PDF complet du carnet (garde, tableau, pièces jointes dont factures PDF fusionnées) dans `www/pitstop_log/exports/`, servi via `/local/pitstop_log/exports/`. |
 
 Exemple — ajouter une entrée au carnet d'entretien avec facture :
 

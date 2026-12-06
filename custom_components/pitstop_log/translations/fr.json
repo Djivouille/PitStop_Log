@@ -532,6 +532,16 @@
           "description": "Date du relevé à supprimer (AAAA-MM-JJ)."
         }
       }
+    },
+    "export_pdf": {
+      "name": "Exporter le carnet en PDF",
+      "description": "Génère un PDF complet du carnet d'entretien : page de garde (photo et infos du véhicule), tableau de toutes les entrées, puis les pièces jointes (images pleine page, factures PDF fusionnées). Le fichier est écrit dans www/pitstop_log/exports/ et servi via /local/.",
+      "fields": {
+        "vehicle_id": {
+          "name": "Véhicule",
+          "description": "Identifiant ou nom du véhicule."
+        }
+      }
     }
   },
   "plan_names": {

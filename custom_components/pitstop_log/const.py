@@ -170,6 +170,7 @@ SERVICE_UPDATE_MAINTENANCE = "update_maintenance"
 SERVICE_DELETE_MAINTENANCE = "delete_maintenance"
 SERVICE_UPDATE_MAINTENANCE_PLAN = "update_maintenance_plan"
 SERVICE_DELETE_MAINTENANCE_PLAN = "delete_maintenance_plan"
+SERVICE_EXPORT_PDF = "export_pdf"
 
 # Attributs communs
 ATTR_VEHICLE_ID = "vehicle_id"
