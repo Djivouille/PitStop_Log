@@ -59,6 +59,13 @@
   alimente l'historique ; clic sur la cellule → graphique natif Home Assistant.
 - 🌍 **Interface bilingue** 🇫🇷/🇬🇧 — intégration **et** carte Lovelace, extensible par traduction.
 
+- 🖨️ **Export PDF complet du carnet** : page de garde (photo + infos configurées),
+  tableau de toutes les entrées, puis pièces jointes page par page (images pleine page,
+  factures PDF fusionnées page par page) — généré **100% côté serveur en Python pur
+  (aucune dépendance, hors-ligne)**, écrit dans `/local/pitstop_log/exports/`.
+- 📅 **Dates de la carte au format de la locale Home Assistant** (FR `JJ/MM/AAAA`,
+  EN `MM/DD/YYYY`, sinon ISO `AAAA-MM-JJ`) ; backend et services restent en ISO.
+
 <a id="installation"></a>
 
 ## 📦 Installation
@@ -112,6 +119,10 @@ modifier directement depuis la carte** :
 - 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet, généré côté serveur (Python pur, sans dépendance) : page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe (images pleine page, factures PDF fusionnées page par page). Le PDF est écrit dans `/local/pitstop_log/exports/` et ouvert dans un nouvel onglet ;
 - ⚙️ roue crantée de la section natures à faire → ajout / ✎ modification / ✖ suppression des natures d'entretien ;
 - 🖱️ clic sur la cellule Kilométrage → graphique natif Home Assistant.
+
+**Dates** des formulaires de la carte : saisies et affichées au format de la locale
+Home Assistant (FR : `JJ/MM/AAAA`, EN : `MM/DD/YYYY`, autre : `AAAA-MM-JJ`) ; le backend
+et les services restent en ISO `AAAA-MM-JJ`.
 
 **Installation (une seule fois)** :
 
@@ -235,6 +246,7 @@ scripts de vérification.
   géré par le `Store` de Home Assistant).
 - 🧾 Factures : `/config/www/pitstop_log/invoices/`
 - 📷 Photos des véhicules : `/config/www/pitstop_log/photos/`
+- 🖨️ Exports PDF : `/config/www/pitstop_log/exports/` (servis via `/local/pitstop_log/exports/`)
 
 <a id="structure-du-depot"></a>
 
@@ -244,6 +256,7 @@ scripts de vérification.
 custom_components/pitstop_log/
 ├── manifest.json
 ├── __init__.py, const.py, config_flow.py, coordinator.py, sensor.py, image.py
+├── pdf_export.py           ← export PDF côté serveur (Python pur, sans dépendance)
 ├── services.yaml, strings.json, icons.json
 ├── brands.json             ← marques + logos
 ├── maintenance_types.json ← natures d'entretien

@@ -59,6 +59,13 @@
   feeds the history; click the cell → native Home Assistant chart.
 - 🌍 **Bilingual UI** 🇫🇷/🇬🇧 — integration **and** Lovelace card, extensible by translation.
 
+- 🖨️ **Full PDF export of the logbook**: cover page (photo + configured info),
+  table of all entries, then attachments page by page (full-page images,
+  invoice PDFs merged page by page) — generated **100% server-side in pure
+  Python (no dependency, fully offline)**, written to `/local/pitstop_log/exports/`.
+- 📅 **Dates in the card follow the Home Assistant locale** (FR `DD/MM/YYYY`,
+  EN `MM/DD/YYYY`, otherwise ISO `YYYY-MM-DD`); the backend and services keep ISO dates.
+
 <a id="installation"></a>
 
 ## 📦 Installation
@@ -112,6 +119,10 @@ everything directly from the card**:
 - 🖨️ printer icon on the logbook section → **PDF export** of the whole logbook, generated server-side (pure Python, no dependency): cover page with photo & vehicle info, table of all entries, then one page per attachment (full-page images, invoice PDFs merged page by page). The PDF is written to `/local/pitstop_log/exports/` and opened in a new tab;
 - ⚙️ gear icon on the upcoming natures section → add / ✎ edit / ✖ delete maintenance natures;
 - 🖱️ click the Odometer cell → native Home Assistant chart.
+
+**Dates** in the card forms are entered and displayed in the Home Assistant
+locale (FR: `JJ/MM/AAAA`, EN: `MM/DD/YYYY`, other: `YYYY-MM-DD`); the backend
+and the services keep ISO `YYYY-MM-DD`.
 
 **Setup (once)**:
 
@@ -234,6 +245,7 @@ verification scripts.
   managed by Home Assistant's `Store`).
 - 🧾 Invoices: `/config/www/pitstop_log/invoices/`
 - 📷 Vehicle photos: `/config/www/pitstop_log/photos/`
+- 🖨️ PDF exports: `/config/www/pitstop_log/exports/` (served at `/local/pitstop_log/exports/`)
 
 <a id="repository-structure"></a>
 
@@ -243,6 +255,7 @@ verification scripts.
 custom_components/pitstop_log/
 ├── manifest.json
 ├── __init__.py, const.py, config_flow.py, coordinator.py, sensor.py, image.py
+├── pdf_export.py           ← server-side PDF export (pure Python, no dependency)
 ├── services.yaml, strings.json, icons.json
 ├── brands.json             ← brands + logos
 ├── maintenance_types.json  ← maintenance natures
