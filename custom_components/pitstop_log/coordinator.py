@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import calendar
+import logging
 import os
 import shutil
 from datetime import date, datetime, timedelta
@@ -34,6 +35,19 @@ from .const import (
     STATUS_PAST_DUE,
     plan_template_for_type,
 )
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _as_int(value: Any) -> int | None:
+    """Entier ou None (données legacy parfois stockées en str)."""
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
 
 def _add_months(base: date, months: int) -> date:
     """Ajouter des mois calendaires à une date (ex. 31/01 + 1 mois -> 28/02)."""
@@ -122,8 +136,13 @@ class PitStopDataUpdateCoordinator:
             for vehicle_id in self.data["vehicles"]:
                 self._ensure_odometer_history(vehicle_id)
             # Migration : renseigner created_odometer des plans créés avant 0.4.2-beta.6
-            if self._backfill_created_odometer():
-                await self.async_save()
+            try:
+                if self._backfill_created_odometer():
+                    await self.async_save()
+            except Exception:
+                _LOGGER.exception(
+                    "Migration created_odometer ignorée (données illisibles)"
+                )
 
     async def async_save(self) -> None:
         """Écrire les données sur le disque (écriture différée)."""
@@ -834,34 +853,74 @@ class PitStopDataUpdateCoordinator:
         « reste (km) » part d'une échéance fixe et diminue quand on roule,
         au lieu d'être recalculé à partir du kilométrage courant à chaque fois.
         """
+        plans = self.data.get("plans")
+        if not isinstance(plans, dict):
+            return False
         changed = False
-        for plan in self.data["plans"].values():
-            if (
-                plan.get("created_odometer") is not None
-                or plan.get("last_km") is not None
-            ):
-                continue
-            vehicle = self.get_vehicle(plan.get("vehicle_id", ""))
-            if vehicle is None:
-                continue
-            base: int | None = None
-            created_day = str(plan.get("created_at") or "")[:10]
-            if created_day:
-                candidates = [
-                    point.get("km") or 0
-                    for point in vehicle.get("odometer_history") or []
-                    if point.get("date", "") <= created_day
-                    and (point.get("km") or 0) > 0
-                ]
-                if candidates:
-                    base = max(candidates)
-            if base is None:
-                base = vehicle.get("odometer") or 0
-            plan["created_odometer"] = base
-            changed = True
+        for plan in plans.values():
+            try:
+                if not isinstance(plan, dict):
+                    continue
+                if (
+                    plan.get("created_odometer") is not None
+                    or plan.get("last_km") is not None
+                ):
+                    continue
+                vehicle = self.get_vehicle(plan.get("vehicle_id", ""))
+                if vehicle is None:
+                    continue
+                base: int | None = None
+                created_day = str(plan.get("created_at") or "")[:10]
+                history = vehicle.get("odometer_history")
+                if created_day and isinstance(history, list):
+                    candidates = [
+                        point.get("km") or 0
+                        for point in history
+                        if isinstance(point, dict)
+                        and point.get("date", "") <= created_day
+                        and (point.get("km") or 0) > 0
+                    ]
+                    if candidates:
+                        base = max(candidates)
+                if base is None:
+                    base = _as_int(vehicle.get("odometer")) or 0
+                plan["created_odometer"] = base
+                changed = True
+            except Exception:
+                _LOGGER.warning(
+                    "Backfill created_odometer ignoré pour un plan",
+                    exc_info=True,
+                )
         return changed
 
     def get_due_info(
+        self, plan: dict[str, Any], options: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Version robuste de _get_due_info : ne lève jamais d'exception.
+
+        En cas de données illisibles (stockage legacy), retourne un dict sûr
+        (« not_urgent », sans échéance) pour ne pas casser les capteurs ni la
+        carte Lovelace (boutons d'ajout/édition/suppression).
+        """
+        try:
+            return self._get_due_info(plan, options)
+        except Exception:
+            _LOGGER.exception(
+                "get_due_info: calcul impossible pour la nature %r",
+                plan.get("name") if isinstance(plan, dict) else plan,
+            )
+            return {
+                "status": STATUS_NOT_URGENT,
+                "due_km": None,
+                "due_date": None,
+                "km_remaining": None,
+                "days_remaining": None,
+                "days_total": None,
+                "last_km": None,
+                "last_date": None,
+            }
+
+    def _get_due_info(
         self, plan: dict[str, Any], options: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         """Calculer l'état d'une nature d'entretien (reminder à 4 statuts).
@@ -874,14 +933,14 @@ class PitStopDataUpdateCoordinator:
         """
         thresholds = dict(REMINDER_DEFAULTS)
         for key in REMINDER_DEFAULTS:
-            value = (options or {}).get(key)
+            value = _as_int((options or {}).get(key))
             if value is not None:
                 thresholds[key] = value
         vehicle = self.get_vehicle(plan.get("vehicle_id", ""))
-        odometer = vehicle.get("odometer", 0) if vehicle else 0
-        interval_km = plan.get("interval_km")
-        interval_months = plan.get("interval_months")
-        last_km = plan.get("last_km")
+        odometer = (_as_int(vehicle.get("odometer")) or 0) if vehicle else 0
+        interval_km = _as_int(plan.get("interval_km"))
+        interval_months = _as_int(plan.get("interval_months"))
+        last_km = _as_int(plan.get("last_km"))
         last_date_str = plan.get("last_date")
 
         km_remaining: int | None = None
@@ -893,20 +952,25 @@ class PitStopDataUpdateCoordinator:
 
         # Échéance basée sur le kilométrage
         if interval_km:
-            if last_km is not None:
-                base_km = last_km
-            elif plan.get("created_odometer") is not None:
-                base_km = plan["created_odometer"]
-            else:
+            base_km = last_km
+            if base_km is None:
+                base_km = _as_int(plan.get("created_odometer"))
+            if base_km is None:
                 base_km = odometer
             due_km = base_km + interval_km
             km_remaining = due_km - odometer
 
         # Échéance basée sur le temps
         if interval_months:
+            base_date = None
             if last_date_str:
-                base_date = datetime.strptime(last_date_str, "%Y-%m-%d").date()
-            else:
+                try:
+                    base_date = datetime.strptime(
+                        str(last_date_str), "%Y-%m-%d"
+                    ).date()
+                except (TypeError, ValueError):
+                    base_date = None
+            if base_date is None:
                 # Sans entretien réalisé : base = création du plan (created_at)
                 base_date = self._plan_created_date(plan) or today
             due_date = _add_months(base_date, interval_months)

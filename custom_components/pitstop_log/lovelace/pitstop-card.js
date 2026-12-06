@@ -433,20 +433,32 @@ class PitstopCard extends HTMLElement {
   /** Trouve le capteur \u00ab Prochain entretien \u00bb du v\u00e9hicule. */
   _findMainSensor() {
     const slug = this._slug();
-    const direct = this._hass.states[`sensor.${slug}_prochain_entretien`];
+    const states = this._hass.states || {};
+    // Nom d'entit\u00e9 traduit : FR \u00ab prochain_entretien \u00bb, EN \u00ab next_maintenance \u00bb
+    const direct =
+      states[`sensor.${slug}_prochain_entretien`] ||
+      states[`sensor.${slug}_next_maintenance`];
     if (direct) return direct;
-    for (const entityId in this._hass.states) {
-      const state = this._hass.states[entityId];
+    let candidate = null;
+    let count = 0;
+    for (const entityId in states) {
+      const state = states[entityId];
+      if (!entityId.startsWith("sensor.") || !state.attributes) continue;
+      const attrs = state.attributes;
+      if (attrs.plans === undefined) continue;
       if (
-        entityId.startsWith("sensor.") &&
-        state.attributes &&
-        state.attributes.vehicle === this._config.vehicle &&
-        state.attributes.plans !== undefined
+        attrs.vehicle === this._config.vehicle ||
+        attrs.vehicle_id === this._config.vehicle ||
+        attrs.vehicle_id === slug ||
+        psSlug(String(attrs.vehicle || "")) === slug
       ) {
         return state;
       }
+      if (!candidate) candidate = state;
+      count++;
     }
-    return null;
+    // Un seul capteur avec des plans : c'est forc\u00e9ment celui-l\u00e0
+    return count === 1 ? candidate : null;
   }
 
   /** Trouve l'odom\u00e8tre et les capteurs de natures du v\u00e9hicule. */
