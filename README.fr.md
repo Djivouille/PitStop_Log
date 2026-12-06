@@ -115,7 +115,7 @@ modifier directement depuis la carte** :
 
 - ⚙️ roue crantée de la cellule Kilométrage → relevés (ajout, ✎ modification, ✖ suppression) ;
 - ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat, pressions pneus (AV/AR, bar) ;
-- 🛞 la ligne de la cellule Kilométrage affiche aussi les pressions de pneus configurées (AV/AR) à côté du km ;
+- 🛞 bloc « Pneus AV/AR » séparé sur la même ligne que le bloc Kilométrage, avec les pressions configurées en bar (clic dessus pour les modifier dans l'éditeur du véhicule) ;
 - ➕ bouton « Ajouter une entrée au carnet » → formulaire complet (natures multiples, facture) ;
 - ⚙️ roue crantée de la section carnet d'entretien → gestion complète du carnet ;
 - 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet, généré côté serveur (Python pur, sans dépendance) : page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe (images pleine page, factures PDF fusionnées page par page). Le PDF est écrit dans `/local/pitstop_log/exports/` et ouvert dans un nouvel onglet ;

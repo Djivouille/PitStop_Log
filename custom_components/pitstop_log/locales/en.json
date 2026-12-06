@@ -67,6 +67,7 @@
   "tire_pressure_front": "Front tyre pressure (bar)",
   "tire_pressure_rear": "Rear tyre pressure (bar)",
   "tire_pressure": "Tyres F/R",
+  "tire_pressure_edit_hint": "Edit tyre pressures (vehicle editor)",
   "err_pressure": "Invalid pressure (0 < p ≤ 10 bar).",
   "err_model": "Enter a model.",
   "editor_title": "PitStop Log: select the vehicle",
