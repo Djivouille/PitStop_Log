@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.fr.md"><img src="https://flagcdn.com/w40/fr.png" width="32" alt="Français"></a>
 
-Last updated: **v0.4.5-beta.1** (branch `main`)
+Last updated: **v0.4.5-beta.3** (branch `main`)
 
 Priorities: **P1** = do now · **P2** = next · **P3** = later / idea
 

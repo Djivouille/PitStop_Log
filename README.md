@@ -58,6 +58,7 @@
   maintenance natures and maintenance logbook — no YAML.
 - 📊 **Odometer history**: every reading (manual or from a maintenance)
   feeds the history; click the cell → native Home Assistant chart.
+- 🛞 **Recommended tyre pressures (front/rear, bar)** stored per vehicle: config flow, service `pitstop_log.update_tire_pressure`, dedicated card block on the odometer line, PDF cover page.
 - 🌍 **Bilingual UI** 🇫🇷/🇬🇧 — integration **and** Lovelace card, extensible by translation.
 
 - 🖨️ **Full PDF export of the logbook**: cover page (photo + configured info),

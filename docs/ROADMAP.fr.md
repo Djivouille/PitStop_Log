@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.md"><img src="https://flagcdn.com/w40/gb.png" width="32" alt="English"></a>
 
-Dernière mise à jour : **v0.4.5-beta.1** (branche `main`)
+Dernière mise à jour : **v0.4.5-beta.3** (branche `main`)
 
 Priorités : **P1** = à faire maintenant · **P2** = ensuite · **P3** = plus tard / idée
 

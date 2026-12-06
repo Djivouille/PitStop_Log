@@ -58,6 +58,7 @@
   véhicule, natures d'entretien et carnet d'entretien — sans YAML.
 - 📊 **Kilométrage historisé** : chaque relevé (manuel ou issu d'un entretien)
   alimente l'historique ; clic sur la cellule → graphique natif Home Assistant.
+- 🛞 **Pressions de pneus recommandées (AV/AR, bar)** enregistrées par véhicule : config flow, service `pitstop_log.update_tire_pressure`, bloc dédié de la carte sur la ligne kilométrage, page de garde PDF.
 - 🌍 **Interface bilingue** 🇫🇷/🇬🇧 — intégration **et** carte Lovelace, extensible par traduction.
 
 - 🖨️ **Export PDF complet du carnet** : page de garde (photo + infos configurées),
