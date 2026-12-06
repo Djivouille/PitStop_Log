@@ -1,0 +1,37 @@
+# 🗺️ Roadmap — PitStop Log
+
+<a href="ROADMAP.fr.md"><img src="https://flagcdn.com/w40/fr.png" width="32" alt="Français"></a>
+
+Last updated: **v0.4.5-beta.1** (branch `main`)
+
+Priorities: **P1** = do now · **P2** = next · **P3** = later / idea
+
+## 🐛 Fixes (bugs)
+
+Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_Log/issues) if you find one.
+
+## ✨ Features
+
+### P1 — now
+- [ ] Listed directly in the HACS Marketplace (blue buttons « Open marketplace repository on my HA » / « Add integration to my HA »): submit the repository to `hacs/default`, no custom repository needed anymore
+
+### P2 — next
+- [ ] Preferred units (`preferences_units`): km/miles, L/gallons
+- [ ] Tyre pressure management: recommended pressure per tyre + last / next inflation check
+- [ ] Chain lubrication tracking: last lube + next due (km / date interval)
+
+### P3 — later
+- [ ] Invoice scanning (OCR / AI): auto-extract date, mileage, garage and replaced parts from a photo
+- [ ] Icons per maintenance nature in the logbook (battery 🔋, brakes 🛑, oil change 🛢️…) — `nature_icons` mapping (slug → `mdi:` icon), shown in the Lovelace card, sensors and config flow
+
+## ✅ Shipped
+- [x] **Full maintenance logbook PDF export** (handy when selling the vehicle): cover page (photo + configured info), table of all entries, then attachments page by page (full-page images, invoice PDFs merged page by page; link-page fallback) — 100% server-side pure Python, no dependency, offline — `pdf_export.py` + service `pitstop_log.export_pdf`, output in `/local/pitstop_log/exports/` (stable `0.4.3`, hardened merger `0.4.4-beta.1`)
+- [x] **Reminder with 4 statuses** (`Not urgent` / `Urgent` / `Very urgent` / `Past due`) with **per-vehicle custom thresholds** (options step « Reminders »), next due computed and shown on each nature, section sorted by real due date, km remaining / days left columns (`0.4.2-beta.1` → `0.4.2-beta.6`)
+- [x] **Maintenance natures editable from the Lovelace card** (add / edit / delete) — services `update_maintenance_plan` / `delete_maintenance_plan` (`0.4.1-beta.6`)
+- [x] **Nature templates per vehicle type** (motorcycle / car / campervan / other) + generated gallery [docs/plan_templates.md](plan_templates.md) (`0.4.0-beta.5`)
+- [x] Renamed « maintenance / history » → « Maintenance logbook » (EN) / « carnet d'entretien » (FR), and « plan » → « maintenance nature » in the UI — FR/EN translations + Lovelace card
+- [x] **Dates in the card follow the Home Assistant locale** (FR `DD/MM/YYYY`, EN `MM/DD/YYYY`, otherwise ISO); backend and services stay ISO
+- [x] Brand logo gallery [docs/logos.md](logos.md) + **22 new brand logos** (Aprilia, Benelli, CFMoto, GasGas, Harley-Davidson, Kawasaki, Moto Guzzi, Piaggio, Royal Enfield, Triumph, Abarth, Alfa Romeo, BYD, Cupra, Land Rover, Lexus, Mercedes-Benz, Burstner, Carthago, Elnagh, Hymer, Weinsberg)
+
+## ❌ Dropped
+- « Garage » concept (« my garage », « here are the vehicles in your garage ») — dropped after prototyping

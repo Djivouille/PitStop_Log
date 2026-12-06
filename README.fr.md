@@ -29,6 +29,7 @@
 - [🛠️ Services](#services)
 - [🏷️ Marques et logos](#marques-et-logos)
 - [🧰 Gabarits de natures](#gabarits-de-plans)
+- [🗺️ Feuille de route](docs/ROADMAP.fr.md)
 - [🤝 Contribuer](#contribuer)
 - [💾 Stockage des données](#stockage-des-donnees)
 - [🗂️ Structure du dépôt](#structure-du-depot)
@@ -224,6 +225,12 @@ natures doivent rester dans `maintenance_types.json`), puis régénérez la gale
 ```bash
 python3 scripts/generate_templates_page.py
 ```
+
+<a id="feuille-de-route"></a>
+
+## 🗺️ Feuille de route
+
+Fix, features à venir et priorités : voir **[docs/ROADMAP.fr.md](docs/ROADMAP.fr.md)**.
 
 <a id="contribuer"></a>
 

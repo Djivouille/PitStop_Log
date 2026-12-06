@@ -29,6 +29,7 @@
 - [🛠️ Services](#services)
 - [🏷️ Brands and logos](#brands-and-logos)
 - [🧰 Nature templates](#plan-templates)
+- [🗺️ Roadmap](docs/ROADMAP.md)
 - [🤝 Contributing](#contributing)
 - [💾 Data storage](#data-storage)
 - [🗂️ Repository structure](#repository-structure)
@@ -223,6 +224,12 @@ in `maintenance_types.json`), then regenerate the gallery:
 ```bash
 python3 scripts/generate_templates_page.py
 ```
+
+<a id="roadmap"></a>
+
+## 🗺️ Roadmap
+
+Fixes, upcoming features and priorities: see **[docs/ROADMAP.md](docs/ROADMAP.md)**.
 
 <a id="contributing"></a>
 
