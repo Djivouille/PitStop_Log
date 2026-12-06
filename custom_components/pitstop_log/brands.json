@@ -16,7 +16,7 @@
             "label": "Honda"
         },
         "Kawasaki": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/kawasaki.svg",
             "category": "moto",
             "label": "Kawasaki"
         },
@@ -41,17 +41,17 @@
             "label": "KTM"
         },
         "Triumph": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/triumph.svg",
             "category": "moto",
             "label": "Triumph"
         },
         "Harley-Davidson": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/harleydavidson.svg",
             "category": "moto",
             "label": "Harley-Davidson"
         },
         "Royal Enfield": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/royalenfield.svg",
             "category": "moto",
             "label": "Royal Enfield"
         },
@@ -61,12 +61,12 @@
             "label": "Husqvarna"
         },
         "GasGas": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/gasgas.svg",
             "category": "moto",
             "label": "GasGas"
         },
         "Piaggio": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/piaggio.svg",
             "category": "moto",
             "label": "Piaggio"
         },
@@ -76,22 +76,22 @@
             "label": "Vespa"
         },
         "Aprilia": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/aprilia.svg",
             "category": "moto",
             "label": "Aprilia"
         },
         "Moto Guzzi": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/motoguzzi.svg",
             "category": "moto",
             "label": "Moto Guzzi"
         },
         "Benelli": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/benelli.svg",
             "category": "moto",
             "label": "Benelli"
         },
         "CFMoto": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/cfmoto.svg",
             "category": "moto",
             "label": "CFMoto"
         },
@@ -131,7 +131,7 @@
             "label": "Audi"
         },
         "Mercedes-Benz": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/mercedesbenz.svg",
             "category": "car",
             "label": "Mercedes-Benz"
         },
@@ -171,7 +171,7 @@
             "label": "Seat"
         },
         "Cupra": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/cupra.svg",
             "category": "car",
             "label": "Cupra"
         },
@@ -181,12 +181,12 @@
             "label": "Fiat"
         },
         "Abarth": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/abarth.svg",
             "category": "car",
             "label": "Abarth"
         },
         "Alfa Romeo": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/alfaromeo.svg",
             "category": "car",
             "label": "Alfa Romeo"
         },
@@ -246,7 +246,7 @@
             "label": "Mini"
         },
         "Lexus": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/lexus.svg",
             "category": "car",
             "label": "Lexus"
         },
@@ -256,7 +256,7 @@
             "label": "Jeep"
         },
         "Land Rover": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/landrover.svg",
             "category": "car",
             "label": "Land Rover"
         },
@@ -281,7 +281,7 @@
             "label": "Cadillac"
         },
         "BYD": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/byd.svg",
             "category": "car",
             "label": "BYD"
         },
@@ -306,12 +306,12 @@
             "label": "Pilote"
         },
         "Hymer": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/hymer.svg",
             "category": "camper",
             "label": "Hymer"
         },
         "Burstner": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/burstner.svg",
             "category": "camper",
             "label": "Burstner"
         },
@@ -326,7 +326,7 @@
             "label": "Benimar"
         },
         "Elnagh": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/elnagh.svg",
             "category": "camper",
             "label": "Elnagh"
         },
@@ -336,12 +336,12 @@
             "label": "Sunlight"
         },
         "Weinsberg": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/weinsberg.svg",
             "category": "camper",
             "label": "Weinsberg"
         },
         "Carthago": {
-            "logo": "",
+            "logo": "/local/pitstop_log/brands/carthago.svg",
             "category": "camper",
             "label": "Carthago"
         },
