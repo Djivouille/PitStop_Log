@@ -212,7 +212,7 @@ const PS_DEFAULT_STRINGS = {
   "tire_pressure_front": "Pression pneu avant (bar)",
   "tire_pressure_rear": "Pression pneu arri\u00e8re (bar)",
   "tire_pressure": "Pression pneus AV/AR",
-  "tire_pressure_edit_hint": "Modifier les pressions de pneus (\u00e9diteur du v\u00e9hicule)",
+  "tire_pressure_edit_hint": "Pressions recommand\u00e9es (modifiables via la roue crant\u00e9e de l'en-t\u00eate)",
   "err_pressure": "Pression invalide (0 < p \u2264 10 bar).",
   "err_model": "Saisissez un mod\u00e8le.",
   "editor_title": "PitStop Log : s\u00e9lection du v\u00e9hicule",
@@ -947,11 +947,6 @@ class PitstopCard extends HTMLElement {
                 ? PitstopCard._fmtBar(attrs.tire_pressure_front) + "/" + PitstopCard._fmtBar(attrs.tire_pressure_rear) + " bars"
                 : "\u2014"
             }</div>
-            <span class="gear gear-tires" title="${psT("tire_pressure_edit_hint")}">
-              <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.66 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.03.31-.05.63-.05.94s.02.63.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/>
-                </svg>
-            </span>
           </div>
         </div>
         <div class="section">${psT("plans_title")}${hasPlans ? ` <span class="status" style="border-color:${statusColor};color:${statusColor}">${psStatus(main.state)}</span>` : ""}          <span class="gear gear-plans" title="${psT("manage_plans_hint")}">
@@ -1010,15 +1005,6 @@ class PitstopCard extends HTMLElement {
     const gearBrand = root.querySelector(".gear-brand");
     if (gearBrand)
       gearBrand.addEventListener("click", () => this._openBrandEditor());
-    const gearTires = root.querySelector(".gear-tires");
-    if (gearTires)
-      gearTires.addEventListener("click", () => this._openBrandEditor());
-    const cellTires = root.querySelector(".cell-tires");
-    if (cellTires)
-      cellTires.addEventListener("click", (ev) => {
-        if (ev.target.closest(".gear-tires")) return;
-        this._openBrandEditor();
-      });
     const gearHistory = root.querySelector(".gear-history");
     if (gearHistory)
       gearHistory.addEventListener("click", () => this._openHistoryEditor());
@@ -1738,7 +1724,8 @@ class PitstopCard extends HTMLElement {
       .photo { width: 100%; max-height: 260px; object-fit: cover; display: block; margin: 8px 0; border-radius: var(--ha-card-border-radius, 12px); }
       .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 0 16px 8px; }
       .cell { background: var(--secondary-background-color, #f5f5f5); border-radius: 10px; padding: 10px; }
-      .cell-km, .cell-tires { cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+      .cell-km { cursor: pointer; }
+      .cell-km, .cell-tires { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
       .cell-km .label, .cell-tires .label { margin: 0; text-transform: none; letter-spacing: 0; }
       .cell-km .value, .cell-tires .value { margin: 0 0 0 auto; font-size: 15px; font-weight: 600; white-space: nowrap; }
       .src-badge { font-size: 10px; font-weight: 600; color: var(--secondary-text-color, #727272); border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
