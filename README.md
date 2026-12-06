@@ -109,6 +109,7 @@ everything directly from the card**:
 - ⚙️ gear icon in the header → brand, model, year, photo, registration, purchase date;
 - ➕ “Add a logbook entry” button → full form (multiple natures, invoice);
 - ⚙️ gear icon on the logbook section → full logbook management;
+- 🖨️ printer icon on the logbook section → **PDF export** of the whole logbook (cover page with photo & vehicle info, table of all entries, then one page per attachment) via the browser print dialog → “Save as PDF”;
 - ⚙️ gear icon on the upcoming natures section → add / ✎ edit / ✖ delete maintenance natures;
 - 🖱️ click the Odometer cell → native Home Assistant chart.
 

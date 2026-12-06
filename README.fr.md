@@ -109,6 +109,7 @@ modifier directement depuis la carte** :
 - ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat ;
 - ➕ bouton « Ajouter une entrée au carnet » → formulaire complet (natures multiples, facture) ;
 - ⚙️ roue crantée de la section carnet d'entretien → gestion complète du carnet ;
+- 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet (page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe) via la boîte de dialogue d'impression du navigateur → « Enregistrer au format PDF » ;
 - ⚙️ roue crantée de la section natures à faire → ajout / ✎ modification / ✖ suppression des natures d'entretien ;
 - 🖱️ clic sur la cellule Kilométrage → graphique natif Home Assistant.
 

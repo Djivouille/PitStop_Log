@@ -153,6 +153,15 @@ const PS_DEFAULT_STRINGS = {
   "maintenances_done": "Carnet d'entretien",
   "last_maintenances": "Carnet d'entretien",
   "manage_history_hint": "G\u00e9rer le carnet d'entretien",
+  "export_pdf": "Exporter en PDF",
+  "export_pdf_hint": "Exporter le carnet complet en PDF (page de garde, tableau, pi\u00e8ces jointes)",
+  "pdf_cover_title": "Carnet d'entretien",
+  "pdf_exported": "Export\u00e9 le",
+  "pdf_odometer": "Kilom\u00e9trage",
+  "pdf_history_title": "Historique des entretiens",
+  "pdf_attachments_title": "Pi\u00e8ces jointes",
+  "pdf_no_attachments": "Aucune pi\u00e8ce jointe.",
+  "pdf_invoice": "Facture",
   "no_maintenance": "Aucune entr\u00e9e dans le carnet.",
   "add_maintenance": "Ajouter une entr\u00e9e au carnet",
   "plans_title": "Prochain entretien",
@@ -919,6 +928,10 @@ class PitstopCard extends HTMLElement {
             <svg viewBox="0 0 24 24" width="14" height="14">
               <path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.66 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.03.31-.05.63-.05.94s.02.63.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/>
             </svg>
+          </span><span class="gear gear-export" title="${psT("export_pdf_hint")}">
+            <svg viewBox="0 0 24 24" width="14" height="14">
+              <path fill="currentColor" d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
+            </svg>
           </span>${allHistory.length > 3 ? ` <span class="gear gear-more" data-more="history" title="${this._showAllHistory ? psT("show_less") : psT("show_all")}">...</span>` : ""}
         </div>
         ${
@@ -959,6 +972,9 @@ class PitstopCard extends HTMLElement {
     const gearHistory = root.querySelector(".gear-history");
     if (gearHistory)
       gearHistory.addEventListener("click", () => this._openHistoryEditor());
+    const gearExport = root.querySelector(".gear-export");
+    if (gearExport)
+      gearExport.addEventListener("click", () => this._exportPdf());
     const gearPlans = root.querySelector(".gear-plans");
     if (gearPlans)
       gearPlans.addEventListener("click", () => this._openPlansEditor());
@@ -1273,6 +1289,133 @@ class PitstopCard extends HTMLElement {
         errorBox.textContent =
           (err && err.message) || psT("err_save");
       }
+    );
+  }
+
+  /** \u00c9chapper le HTML pour le document d'export. */
+  static _esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /** Exporte le carnet complet : aper\u00e7u d'impression (PDF) via une iframe cach\u00e9e. */
+  _exportPdf() {
+    const main = this._findMainSensor();
+    const attrs = (main && main.attributes) || {};
+    const entities = this._findEntities();
+    const odometer = entities.odometer ? entities.odometer.state : "";
+    const frame = document.createElement("iframe");
+    frame.style.position = "absolute";
+    frame.style.width = "0";
+    frame.style.height = "0";
+    frame.style.border = "0";
+    frame.setAttribute("aria-hidden", "true");
+    frame.srcdoc = PitstopCard._pdfDocument(attrs, odometer);
+    frame.addEventListener("load", () => {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (err) {}
+      setTimeout(() => frame.remove(), 60000);
+    });
+    this.shadowRoot.appendChild(frame);
+  }
+
+  /** Document HTML imprimable : page de garde, tableau des entretiens, pi\u00e8ces jointes. */
+  static _pdfDocument(attrs, odometer) {
+    const esc = PitstopCard._esc;
+    const today = new Date().toISOString().slice(0, 10);
+    const entries = (attrs.history || [])
+      .slice()
+      .sort((a, b) => (String(a.date || "") < String(b.date || "") ? -1 : 1));
+    const fmtActions = (h) =>
+      Array.isArray(h.actions)
+        ? h.actions.map((a) => psName(a)).join(" + ")
+        : psName(h.actions || "");
+    const rows = entries
+      .map(
+        (h) =>
+          "<tr><td>" + psDateFmt(h.date) + "</td><td class=\"num\">" +
+          (h.km != null ? Number(h.km).toLocaleString() + " km" : "") +
+          "</td><td>" + esc(fmtActions(h)) + "</td><td class=\"num\">" +
+          (h.cost != null ? Number(h.cost).toLocaleString() + " \u20ac" : "") +
+          "</td><td>" + (h.invoice_url ? esc(psT("pdf_invoice")) : "") + "</td></tr>"
+      )
+      .join("");
+    const atts = entries.filter((h) => h.invoice_url);
+    const attPages = atts
+      .map((h) => {
+        const url = String(h.invoice_url);
+        const isPdf = /\.pdf($|[?#])/i.test(url);
+        const media = isPdf
+          ? "<iframe class=\"doc\" src=\"" + esc(url) + "\"></iframe>"
+          : "<img class=\"doc\" src=\"" + esc(url) + "\" alt=\"\"/>";
+        const cap =
+          psDateFmt(h.date) + " \u2014 " + fmtActions(h) + " \u2014 " + url.split("/").pop();
+        return (
+          "<section class=\"att\"><div class=\"cap\">" + esc(cap) + "</div>" + media + "</section>"
+        );
+      })
+      .join("");
+    const brandModel =
+      [attrs.brand, attrs.model].filter(Boolean).join(" \u00b7 ") +
+      (attrs.model_year ? " (" + attrs.model_year + ")" : "");
+    const cover =
+      "<section class=\"cover\">" +
+      (attrs.brand_logo ? "<img class=\"logo\" src=\"" + esc(attrs.brand_logo) + "\" alt=\"\"/>" : "") +
+      "<h1>" + esc(psT("pdf_cover_title")) + "</h1>" +
+      "<div class=\"vname\">" + esc(attrs.vehicle || "") + "</div>" +
+      (attrs.photo ? "<img class=\"photo\" src=\"" + esc(attrs.photo) + "\" alt=\"\"/>" : "") +
+      "<div class=\"brandline\">" + esc(brandModel) + "</div>" +
+      "<table class=\"infos\"><tbody>" +
+      "<tr><td class=\"lbl\">" + esc(psT("registration")) + "</td><td>" + esc(attrs.registration || "\u2014") + "</td></tr>" +
+      "<tr><td class=\"lbl\">" + esc(psT("purchase_date")) + "</td><td>" + esc(attrs.purchase_date ? psDateFmt(attrs.purchase_date) : "\u2014") + "</td></tr>" +
+      "<tr><td class=\"lbl\">" + esc(psT("pdf_odometer")) + "</td><td>" + esc(odometer !== "" && odometer != null ? Number(odometer).toLocaleString() + " km" : "\u2014") + "</td></tr>" +
+      "<tr><td class=\"lbl\">" + esc(psT("pdf_exported")) + "</td><td>" + psDateFmt(today) + "</td></tr>" +
+      "</tbody></table></section>";
+    const table =
+      "<section class=\"log\"><h2>" + esc(psT("pdf_history_title")) + " (" + entries.length + ")</h2>" +
+      (rows
+        ? "<table class=\"data\"><thead><tr><th>" + esc(psT("th_date")) + "</th><th class=\"num\">" + esc(psT("th_km")) + "</th><th>" + esc(psT("th_actions")) + "</th><th class=\"num\">" + esc(psT("th_cost")) + "</th><th>" + esc(psT("pdf_invoice")) + "</th></tr></thead><tbody>" + rows + "</tbody></table>"
+        : "<p class=\"muted\">" + esc(psT("no_maintenance")) + "</p>") +
+      "</section>";
+    const attachments =
+      "<section class=\"atts\"><h2>" + esc(psT("pdf_attachments_title")) + "</h2>" +
+      (attPages || "<p class=\"muted\">" + esc(psT("pdf_no_attachments")) + "</p>") +
+      attPages +
+      "</section>";
+    return (
+      "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/><title>" +
+      esc(psT("pdf_cover_title")) + " \u2014 " + esc(attrs.vehicle || "") +
+      "</title><style>" +
+      "@page{size:A4;margin:16mm}" +
+      "body{font-family:Roboto,Helvetica,Arial,sans-serif;color:#222;font-size:12px}" +
+      ".cover{page-break-after:always;text-align:center;padding-top:24px}" +
+      ".cover .logo{max-height:48px;margin-bottom:12px}" +
+      ".cover h1{font-size:26px;margin:8px 0 2px}" +
+      ".cover .vname{font-size:18px;color:#444;margin-bottom:14px}" +
+      ".cover .photo{max-width:62%;max-height:42vh;object-fit:contain;border-radius:8px;margin:10px auto;display:block}" +
+      ".cover .brandline{font-size:14px;color:#444;margin:6px 0 16px}" +
+      ".infos{margin:0 auto;border-collapse:collapse;text-align:left}" +
+      ".infos td{padding:4px 10px}" +
+      ".infos .lbl{color:#777}" +
+      ".log h2,.atts h2{font-size:18px;border-bottom:2px solid #03a9f4;padding-bottom:4px}" +
+      "table.data{width:100%;border-collapse:collapse;margin-top:8px}" +
+      "table.data th,table.data td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;font-size:11.5px}" +
+      "table.data thead{display:table-header-group}" +
+      "table.data tr{page-break-inside:avoid}" +
+      ".num{text-align:right;white-space:nowrap}" +
+      ".atts{page-break-before:always}" +
+      ".att{page-break-after:always;text-align:center}" +
+      ".att:last-child{page-break-after:auto}" +
+      ".att .cap{color:#555;margin-bottom:8px;font-size:11px}" +
+      ".att img.doc{max-width:100%;max-height:78vh;object-fit:contain}" +
+      ".att iframe.doc{width:100%;height:78vh;border:0}" +
+      ".muted{color:#888}" +
+      "</style></head><body>" + cover + table + attachments + "</body></html>"
     );
   }
 
