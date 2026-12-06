@@ -8,11 +8,14 @@ ou chiffré, une page-annexe (infos + lien) est ajoutée à la place.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import zlib
 from datetime import date, datetime
 from typing import Any
+
+_LOGGER = logging.getLogger(__name__)
 
 PAGE_W = 595.27  # A4 en points
 PAGE_H = 841.89
@@ -174,22 +177,19 @@ class PdfDoc:
 
     def import_pdf(self, data: bytes) -> int:
         """Fusionne les pages d'un PDF existant. Retourne le nombre de pages ajoutées."""
-        if b"/Encrypt" in data:
+        if b"/Encrypt" in data[-16384:]:
             raise ValueError("PDF chiffré")
         objs = _parse_pdf_objects(data)
         cat_num, cat_body = _find_catalog(objs)
         m = re.search(rb"/Pages\s+(\d+)\s+0\s+R", cat_body)
         if not m:
             raise ValueError("pas de /Pages")
-        pages_body = objs.get(int(m.group(1)))
-        if pages_body is None:
-            raise ValueError("objet /Pages introuvable")
-        kids_m = re.search(rb"/Kids\s*\[(.*?)\]", pages_body, re.S)
-        if not kids_m:
-            raise ValueError("pas de /Kids")
-        kid_nums = [int(x) for x in re.findall(rb"(\d+)\s+0\s+R", kids_m.group(1))]
+        kid_nums = _page_tree_kids(objs, int(m.group(1)))
         if not kid_nums:
             raise ValueError("pas de pages")
+        for k in kid_nums:
+            if k not in objs:
+                raise ValueError("objet page manquant")
 
         old_nums = sorted(objs)
         base = len(self.objs)
@@ -386,7 +386,7 @@ def _png_to_rgb(data: bytes) -> tuple[int, int, bytes]:
 # ---------------------------------------------------------------------------
 
 def _read_obj_at(data: bytes, offset: int) -> bytes:
-    m = re.match(rb"\d+\s+\d+\s+obj\b", data[offset : offset + 32])
+    m = re.match(rb"\s*\d+\s+\d+\s+obj\b", data[offset : offset + 64])
     if not m:
         raise ValueError("pas un objet")
     start = offset + m.end()
@@ -492,19 +492,79 @@ def _expand_object_streams(data: bytes, objs: dict[int, bytes], entries: dict[in
         objs[objnum] = raw[first + off : first + end].strip(b"\r\n ")
 
 
+def _expand_all_objstms(objs: dict[int, bytes]) -> None:
+    """Développe tout /ObjStm présent dans objs (même sans entrée xref de type 2)."""
+    for _num, body in list(objs.items()):
+        if b"/ObjStm" not in body:
+            continue
+        head, stream = _split_stream(body)
+        if stream is None:
+            continue
+        try:
+            if b"/FlateDecode" in head:
+                stream = zlib.decompress(stream)
+        except Exception:
+            continue
+        n_m = re.search(rb"/N\s+(\d+)", head)
+        f_m = re.search(rb"/First\s+(\d+)", head)
+        if not n_m or not f_m:
+            continue
+        n, first = int(n_m.group(1)), int(f_m.group(1))
+        header = stream[:first].split()
+        if len(header) < 2 * n:
+            continue
+        for i in range(n):
+            try:
+                onum = int(header[2 * i])
+                off = int(header[2 * i + 1])
+                end = (
+                    int(header[2 * i + 3])
+                    if 2 * i + 3 < len(header)
+                    else len(stream) - first
+                )
+            except (IndexError, ValueError):
+                break
+            if onum not in objs:
+                objs[onum] = stream[first + off : first + end].strip(b"\r\n ")
+
+
+def _raw_scan_objects(data: bytes) -> dict[int, bytes]:
+    """Balayage brut des « N G obj ... endobj » (repli si la xref est illisible)."""
+    objs: dict[int, bytes] = {}
+    for m in re.finditer(rb"(\d+)\s+(\d+)\s+obj\b", data):
+        num = int(m.group(1))
+        if num in objs:
+            continue
+        end = data.find(b"endobj", m.end())
+        if end == -1:
+            continue
+        objs[num] = data[m.end() : end].strip(b"\r\n ")
+    return objs
+
+
+def _has_catalog(objs: dict[int, bytes]) -> bool:
+    return any(re.search(rb"/Type\s*/Catalog\b", body) for body in objs.values())
+
+
 def _parse_pdf_objects(data: bytes) -> dict[int, bytes]:
-    """Retourne {numéro: corps brut de l'objet}."""
+    """Retourne {numéro: corps brut de l'objet} (xref classique/stream/ObjStm + repli balayage)."""
     entries: dict[int, Any] = {}
-    pos = None
-    for m in re.finditer(rb"startxref\s+(\d+)", data):
-        pos = int(m.group(1))
-    if pos is not None:
+    positions = [int(m.group(1)) for m in re.finditer(rb"startxref\s+(\d+)", data)]
+    for pos in reversed(positions):
         seen: set[int] = set()
-        while pos and pos not in seen and pos < len(data):
+        while pos and 0 < pos < len(data) and pos not in seen:
             seen.add(pos)
             try:
                 if data[pos : pos + 4] == b"xref":
                     new_entries, prev = _parse_classic_xref(data, pos)
+                    # xref hybride : /XRefStm dans la trailer classique
+                    xm = re.search(rb"/XRefStm\s+(\d+)", data[pos : pos + 4096])
+                    if xm:
+                        try:
+                            stm_entries, _p = _parse_xref_stream(data, int(xm.group(1)))
+                            new_entries.update(stm_entries)
+                        except Exception:
+                            pass
                 else:
                     new_entries, prev = _parse_xref_stream(data, pos)
                 entries.update(new_entries)
@@ -519,21 +579,52 @@ def _parse_pdf_objects(data: bytes) -> dict[int, bytes]:
             except Exception:
                 pass
     _expand_object_streams(data, objs, entries)
-    if not objs:
-        # repli : balayage brut des « N G obj ... endobj »
-        for m in re.finditer(rb"(\d+)\s+(\d+)\s+obj\b", data):
-            num = int(m.group(1))
-            end = data.find(b"endobj", m.end())
-            if end != -1 and num not in objs:
-                objs[num] = data[m.end() : end].strip(b"\r\n ")
+    if not _has_catalog(objs):
+        # repli : balayage brut + expansion de tous les ObjStm trouvés
+        for num, body in _raw_scan_objects(data).items():
+            objs.setdefault(num, body)
+        _expand_all_objstms(objs)
     if not objs:
         raise ValueError("aucun objet PDF trouvé")
     return objs
 
 
+def _page_tree_kids(
+    objs: dict[int, bytes], pages_num: int, seen: set[int] | None = None
+) -> list[int]:
+    """Numéros des objets /Page de l'arbre (récursif ; /Kids direct ou indirect)."""
+    if seen is None:
+        seen = set()
+    if pages_num in seen:
+        return []
+    seen.add(pages_num)
+    body = objs.get(pages_num)
+    if body is None:
+        raise ValueError("objet /Pages introuvable")
+    m = re.search(rb"/Kids\s*\[(.*?)\]", body, re.S)
+    if m:
+        refs = [int(x) for x in re.findall(rb"(\d+)\s+0\s+R", m.group(1))]
+    else:
+        mi = re.search(rb"/Kids\s+(\d+)\s+0\s+R", body)
+        arr = objs.get(int(mi.group(1))) if mi else None
+        if arr is None:
+            raise ValueError("pas de /Kids")
+        refs = [int(x) for x in re.findall(rb"(\d+)\s+0\s+R", arr)]
+    out: list[int] = []
+    for r in refs:
+        kb = objs.get(r)
+        if kb is None:
+            continue
+        if re.search(rb"/Type\s*/Pages(?![A-Za-z])", kb):
+            out.extend(_page_tree_kids(objs, r, seen))
+        elif re.search(rb"/Type\s*/Page(?![A-Za-z])", kb):
+            out.append(r)
+    return out
+
+
 def _find_catalog(objs: dict[int, bytes]) -> tuple[int, bytes]:
     for num, body in objs.items():
-        if re.search(rb"/Type\s*/Catalog", body):
+        if re.search(rb"/Type\s*/Catalog\b", body):
             return num, body
     raise ValueError("catalogue introuvable")
 
@@ -744,8 +835,13 @@ def build_logbook_pdf(
                 try:
                     doc.import_pdf(data)
                     continue
-                except Exception:
-                    pass
+                except Exception as err:
+                    _LOGGER.warning(
+                        "Fusion PDF impossible pour %s : %s: %s",
+                        url,
+                        type(err).__name__,
+                        err,
+                    )
             _annex_page(doc, h, url, lang, page_index)
         else:
             _attachment_image_page(doc, config_path, h, url, lang, page_index, with_title=(i == 0))
