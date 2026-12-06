@@ -211,7 +211,7 @@ const PS_DEFAULT_STRINGS = {
   "purchase_date": "Date d'achat (mise en service)",
   "tire_pressure_front": "Pression pneu avant (bar)",
   "tire_pressure_rear": "Pression pneu arri\u00e8re (bar)",
-  "tire_pressure": "Pneus AV/AR",
+  "tire_pressure": "Pression pneus AV/AR",
   "tire_pressure_edit_hint": "Modifier les pressions de pneus (\u00e9diteur du v\u00e9hicule)",
   "err_pressure": "Pression invalide (0 < p \u2264 10 bar).",
   "err_model": "Saisissez un mod\u00e8le.",
@@ -944,7 +944,7 @@ class PitstopCard extends HTMLElement {
             <div class="label">${psT("tire_pressure")}</div>
             <div class="value">${
               attrs.tire_pressure_front != null || attrs.tire_pressure_rear != null
-                ? PitstopCard._fmtBar(attrs.tire_pressure_front) + "/" + PitstopCard._fmtBar(attrs.tire_pressure_rear) + " bar"
+                ? PitstopCard._fmtBar(attrs.tire_pressure_front) + "/" + PitstopCard._fmtBar(attrs.tire_pressure_rear) + " bars"
                 : "\u2014"
             }</div>
             <span class="gear gear-tires" title="${psT("tire_pressure_edit_hint")}">

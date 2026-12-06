@@ -66,7 +66,7 @@
   "purchase_date": "Date d'achat (mise en service)",
   "tire_pressure_front": "Pression pneu avant (bar)",
   "tire_pressure_rear": "Pression pneu arrière (bar)",
-  "tire_pressure": "Pneus AV/AR",
+  "tire_pressure": "Pression pneus AV/AR",
   "tire_pressure_edit_hint": "Modifier les pressions de pneus (éditeur du véhicule)",
   "err_pressure": "Pression invalide (0 < p ≤ 10 bar).",
   "err_model": "Saisissez un modèle.",
