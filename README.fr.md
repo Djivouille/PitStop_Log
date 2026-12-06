@@ -95,7 +95,7 @@
    **définition des natures d'entretien** (contenu affiché et personnalisable à l'écran).
 3. ➕ Répétez pour chaque véhicule du garage.
 4. Pour gérer un véhicule : sa fiche → **Configurer** :
-   - ✏️ **Modifier le véhicule** : nom, type, marque, modèle, année, achat, immatriculation, km ;
+   - ✏️ **Modifier le véhicule** : nom, type, marque, modèle, année, achat, immatriculation, pressions pneus (AV/AR, bar), km ;
    - 📅 **Natures d'entretien** : ajout / modification / suppression ;
    - 🧰 **Gabarits de natures** : applique en un clic les natures types du type de
      véhicule (moto, voiture, camping-car), sans doublonner les natures existantes
@@ -114,7 +114,8 @@ statut d'entretien, natures à faire, dernières entrées du carnet — et perme
 modifier directement depuis la carte** :
 
 - ⚙️ roue crantée de la cellule Kilométrage → relevés (ajout, ✎ modification, ✖ suppression) ;
-- ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat ;
+- ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat, pressions pneus (AV/AR, bar) ;
+- 🛞 la ligne de la cellule Kilométrage affiche aussi les pressions de pneus configurées (AV/AR) à côté du km ;
 - ➕ bouton « Ajouter une entrée au carnet » → formulaire complet (natures multiples, facture) ;
 - ⚙️ roue crantée de la section carnet d'entretien → gestion complète du carnet ;
 - 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet, généré côté serveur (Python pur, sans dépendance) : page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe (images pleine page, factures PDF fusionnées page par page). Le PDF est écrit dans `/local/pitstop_log/exports/` et ouvert dans un nouvel onglet ;
@@ -162,6 +163,7 @@ le nom stocké reste l'identifiant stable, seul l'affichage change.
 | `pitstop_log.delete_odometer_point` | Supprime un relevé de l'historique. |
 | `pitstop_log.update_registration` | Met à jour l'immatriculation. |
 | `pitstop_log.update_purchase_date` | Met à jour la date d'achat. |
+| `pitstop_log.update_tire_pressure` | Renseigne les pressions de pneus recommandées (avant/arrière, en bar ; valeur vide = efface). |
 | `pitstop_log.update_brand_model` | Marque, modèle, année, photo, immatriculation, achat. |
 | `pitstop_log.add_maintenance_done` | Ajoute une entrée au carnet d'entretien (natures multiples, facture, réinitialisation des natures). |
 | `pitstop_log.update_maintenance` | Modifie une entrée du carnet d'entretien. |

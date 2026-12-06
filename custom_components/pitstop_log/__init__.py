@@ -25,6 +25,8 @@ from .const import (
     CONF_ODOMETER,
     CONF_PURCHASE_DATE,
     CONF_REGISTRATION,
+    CONF_TIRE_PRESSURE_FRONT,
+    CONF_TIRE_PRESSURE_REAR,
     CONF_TEMPLATE_PLANS,
     CONF_INVOICE_BASE64,
     CONF_INVOICE_PATH,
@@ -56,6 +58,7 @@ from .const import (
     SERVICE_DELETE_ODOMETER_POINT,
     SERVICE_UPDATE_REGISTRATION,
     SERVICE_UPDATE_PURCHASE_DATE,
+    SERVICE_UPDATE_TIRE_PRESSURE,
     SERVICE_UPDATE_BRAND_MODEL,
     SERVICE_EXPORT_PDF,
 )
@@ -235,6 +238,24 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
             vehicle_id, call.data["date"]
         )
 
+    async def handle_update_tire_pressure(call: ServiceCall) -> None:
+        """Service : mettre à jour les pressions de pneus AV/AR (bar)."""
+        vehicle_id = coordinator.find_vehicle_id(call.data["vehicle_id"])
+        if vehicle_id is None:
+            raise ServiceValidationError(f"Véhicule inconnu : {call.data['vehicle_id']}")
+        if (
+            call.data.get("tire_pressure_front") is None
+            and call.data.get("tire_pressure_rear") is None
+        ):
+            raise ServiceValidationError(
+                "Fournir au moins une pression (tire_pressure_front / tire_pressure_rear)"
+            )
+        await coordinator.async_update_tire_pressure(
+            vehicle_id,
+            tire_pressure_front=call.data.get("tire_pressure_front"),
+            tire_pressure_rear=call.data.get("tire_pressure_rear"),
+        )
+
     async def handle_update_brand_model(call: ServiceCall) -> None:
         """Service : mettre à jour la marque et le modèle d'un véhicule."""
         vehicle_id = coordinator.find_vehicle_id(call.data["vehicle_id"])
@@ -248,6 +269,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
             photo_base64=call.data.get("photo_base64"),
             registration=call.data.get("registration"),
             purchase_date=call.data.get("purchase_date"),
+            tire_pressure_front=call.data.get("tire_pressure_front"),
+            tire_pressure_rear=call.data.get("tire_pressure_rear"),
         )
 
     async def handle_add_maintenance_done(call: ServiceCall) -> None:
@@ -350,6 +373,18 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     )
     hass.services.async_register(
         DOMAIN,
+        SERVICE_UPDATE_TIRE_PRESSURE,
+        handle_update_tire_pressure,
+        schema=vol.Schema(
+            {
+                vol.Required("vehicle_id"): str,
+                vol.Optional("tire_pressure_front"): vol.Coerce(float),
+                vol.Optional("tire_pressure_rear"): vol.Coerce(float),
+            }
+        ),
+    )
+    hass.services.async_register(
+        DOMAIN,
         SERVICE_UPDATE_BRAND_MODEL,
         handle_update_brand_model,
         schema=vol.Schema(
@@ -361,6 +396,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
                 vol.Optional("photo_base64"): str,
                 vol.Optional("registration"): str,
                 vol.Optional("purchase_date"): str,
+                vol.Optional("tire_pressure_front"): vol.Coerce(float),
+                vol.Optional("tire_pressure_rear"): vol.Coerce(float),
             }
         ),
     )
@@ -574,6 +611,8 @@ async def async_setup_entry(
                 "model_year": entry.data.get(CONF_MODEL_YEAR),
                 "purchase_date": entry.data.get(CONF_PURCHASE_DATE),
                 "registration": entry.data.get(CONF_REGISTRATION, ""),
+                "tire_pressure_front": entry.data.get(CONF_TIRE_PRESSURE_FRONT),
+                "tire_pressure_rear": entry.data.get(CONF_TIRE_PRESSURE_REAR),
                 "odometer": entry.data.get(CONF_ODOMETER, 0),
                 "photo": entry.data.get("photo", ""),
                 "brand_logo": brand_logo(entry.data.get(CONF_BRAND, "")),

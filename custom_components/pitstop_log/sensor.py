@@ -198,6 +198,8 @@ class PitStopNextMaintenanceSensor(PitStopEntity):
             "photo": vehicle.get("photo"),
             "registration": vehicle.get("registration"),
             "purchase_date": vehicle.get("purchase_date"),
+            "tire_pressure_front": vehicle.get("tire_pressure_front"),
+            "tire_pressure_rear": vehicle.get("tire_pressure_rear"),
             "model_year": vehicle.get("model_year"),
             "vehicle_id": self.vehicle_id,
             "plans": plans_attr,

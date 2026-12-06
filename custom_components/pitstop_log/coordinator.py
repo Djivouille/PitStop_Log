@@ -38,6 +38,33 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Pression de pneu valide (bar) : strictement positive, plafond de s\u00e9curit\u00e9
+TirePressure = float | int | None
+
+
+def validate_tire_pressure(value: Any, field: str = "") -> float | None:
+    """Valide une pression de pneu (bar).
+
+    Renvoie le float valid\u00e9, ou None si la valeur est vide (effacement).
+    L\u00e8ve HomeAssistantError si hors plage (0, 10] bar.
+    """
+    if value is None or value == "":
+        return None
+    try:
+        pressure = float(value)
+    except (TypeError, ValueError) as err:
+        raise HomeAssistantError(
+            f"Pression invalide ({value}) : nombre attendu en bar"
+        ) from err
+    if pressure == 0:
+        return None  # 0 = efface le champ
+    if not 0 < pressure <= 10:
+        raise HomeAssistantError(
+            f"Pression hors plage ({pressure} bar) : attendu entre 0 et 10 bar exclus"
+            + (f" ({field})" if field else "")
+        )
+    return pressure
+
 
 def _as_int(value: Any) -> int | None:
     """Entier ou None (données legacy parfois stockées en str)."""
@@ -233,6 +260,31 @@ class PitStopDataUpdateCoordinator:
         await self.async_save()
         await self.async_refresh()
 
+    async def async_update_tire_pressure(
+        self,
+        vehicle_id: str,
+        tire_pressure_front: Any = None,
+        tire_pressure_rear: Any = None,
+    ) -> None:
+        """Mettre \u00e0 jour les pressions de pneus recommand\u00e9es (AV/AR, bar).
+
+        Seuls les champs fournis sont modifi\u00e9s ; une valeur vide (None/"")
+        efface le champ. Plage valide : ]0, 10] bar.
+        """
+        vehicle = self.get_vehicle(vehicle_id)
+        if vehicle is None:
+            raise HomeAssistantError(f"V\u00e9hicule inconnu : {vehicle_id}")
+        if tire_pressure_front is not None or tire_pressure_front == "":
+            vehicle["tire_pressure_front"] = validate_tire_pressure(
+                tire_pressure_front, "avant"
+            )
+        if tire_pressure_rear is not None or tire_pressure_rear == "":
+            vehicle["tire_pressure_rear"] = validate_tire_pressure(
+                tire_pressure_rear, "arri\u00e8re"
+            )
+        await self.async_save()
+        await self.async_refresh()
+
     async def async_update_purchase_date(
         self, vehicle_id: str, purchase_date: str
     ) -> None:
@@ -269,12 +321,15 @@ class PitStopDataUpdateCoordinator:
         photo_base64: str | None = None,
         registration: str | None = None,
         purchase_date: str | None = None,
+        tire_pressure_front: Any = None,
+        tire_pressure_rear: Any = None,
     ) -> None:
         """Mettre à jour les informations d'identification d'un véhicule.
 
         Marque (validée contre brands.json, logo recalculé), modèle,
-        année-modèle, photo (base64), immatriculation et date d'achat
-        (avec suivi du point d'amorçage de l'historique km).
+        année-modèle, photo (base64), immatriculation, date d'achat
+        (avec suivi du point d'amorçage de l'historique km) et pressions
+        de pneus recommandées AV/AR (bar ; valeur vide = efface).
 
         La marque doit exister dans brands.json ; le logo associé est
         mis à jour automatiquement. Si photo_base64 est fourni, l'image
@@ -294,6 +349,14 @@ class PitStopDataUpdateCoordinator:
             vehicle["model_year"] = model_year
         if registration is not None:
             vehicle["registration"] = registration
+        if tire_pressure_front is not None or tire_pressure_front == "":
+            vehicle["tire_pressure_front"] = validate_tire_pressure(
+                tire_pressure_front, "avant"
+            )
+        if tire_pressure_rear is not None or tire_pressure_rear == "":
+            vehicle["tire_pressure_rear"] = validate_tire_pressure(
+                tire_pressure_rear, "arrière"
+            )
         if purchase_date:
             try:
                 datetime.strptime(purchase_date, "%Y-%m-%d")

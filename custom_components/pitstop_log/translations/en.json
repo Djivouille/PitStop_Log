@@ -31,6 +31,8 @@
           "model_year": "Model year",
           "purchase_date": "Purchase date (YYYY-MM-DD)",
           "registration": "Registration / vehicle title",
+          "tire_pressure_front": "Front tyre pressure (bar)",
+          "tire_pressure_rear": "Rear tyre pressure (bar)",
           "odometer": "Current mileage",
           "photo": "Vehicle photo (upload an image)"
         }
@@ -110,7 +112,8 @@
       "name_already_used": "A vehicle with this name already exists.",
       "invalid_date": "Invalid date, expected format: YYYY-MM-DD.",
       "interval_required": "An interval in km or months must be set.",
-      "name_required": "The nature name cannot be empty."
+      "name_required": "The nature name cannot be empty.",
+      "invalid_pressure": "Invalid pressure: between 0 and 10 bar (exclusive)"
     },
     "abort": {
       "already_configured": "This vehicle is already configured."
@@ -225,6 +228,8 @@
           "model_year": "Model year",
           "purchase_date": "Purchase date (YYYY-MM-DD)",
           "registration": "Registration / vehicle title",
+          "tire_pressure_front": "Front tyre pressure (bar)",
+          "tire_pressure_rear": "Rear tyre pressure (bar)",
           "odometer": "Current mileage",
           "photo": "Vehicle photo (upload an image)"
         }
@@ -246,7 +251,8 @@
     },
     "error": {
       "invalid_date": "Invalid date, expected format: YYYY-MM-DD.",
-      "interval_required": "An interval in km or months must be defined."
+      "interval_required": "An interval in km or months must be defined.",
+      "invalid_pressure": "Invalid pressure: between 0 and 10 bar (exclusive)"
     }
   },
   "entity": {
@@ -329,6 +335,24 @@
         }
       }
     },
+    "update_tire_pressure": {
+      "name": "Update tyre pressures",
+      "description": "Sets the recommended tyre pressures of a vehicle (front / rear, in bar). An empty value clears the field.",
+      "fields": {
+        "vehicle_id": {
+          "name": "Vehicle",
+          "description": "Vehicle id or name."
+        },
+        "tire_pressure_front": {
+          "name": "Front tyre pressure (bar)",
+          "description": "Recommended front pressure, in bar (e.g. 2.5). Empty = clear."
+        },
+        "tire_pressure_rear": {
+          "name": "Rear tyre pressure (bar)",
+          "description": "Recommended rear pressure, in bar (e.g. 2.9). Empty = clear."
+        }
+      }
+    },
     "update_brand_model": {
       "name": "Update brand and model",
       "description": "Updates the brand, model and optionally the photo, registration and purchase date of a vehicle.",
@@ -360,6 +384,14 @@
         "purchase_date": {
           "name": "Purchase date",
           "description": "Purchase date (optional)."
+        },
+        "tire_pressure_front": {
+          "name": "Front tyre pressure (bar)",
+          "description": "Recommended front pressure, in bar (e.g. 2.5). Empty = clear."
+        },
+        "tire_pressure_rear": {
+          "name": "Rear tyre pressure (bar)",
+          "description": "Recommended rear pressure, in bar (e.g. 2.9). Empty = clear."
         }
       }
     },

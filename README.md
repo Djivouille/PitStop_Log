@@ -95,7 +95,7 @@
    **maintenance nature definition** (shown and customizable on screen).
 3. ➕ Repeat for each vehicle in your garage.
 4. To manage a vehicle: its page → **Configure**:
-   - ✏️ **Edit vehicle**: name, type, brand, model, year, purchase, registration, odometer;
+   - ✏️ **Edit vehicle**: name, type, brand, model, year, purchase, registration, tyre pressures (front/rear, bar), odometer;
    - 📅 **Maintenance natures**: add / edit / delete;
    - 🧰 **Nature templates**: one-click typical natures for the vehicle type
      (motorcycle, car, campervan), without duplicating existing natures
@@ -114,7 +114,8 @@ status, upcoming natures, recent logbook entries — and lets you **edit
 everything directly from the card**:
 
 - ⚙️ gear icon on the Odometer cell → readings (add, ✎ edit, ✖ delete);
-- ⚙️ gear icon in the header → brand, model, year, photo, registration, purchase date;
+- ⚙️ gear icon in the header → brand, model, year, photo, registration, purchase date, tyre pressures (front/rear, bar);
+- 🛞 the Odometer cell line also shows the configured tyre pressures (F/R) next to the km;
 - ➕ “Add a logbook entry” button → full form (multiple natures, invoice);
 - ⚙️ gear icon on the logbook section → full logbook management;
 - 🖨️ printer icon on the logbook section → **PDF export** of the whole logbook, generated server-side (pure Python, no dependency): cover page with photo & vehicle info, table of all entries, then one page per attachment (full-page images, invoice PDFs merged page by page). The PDF is written to `/local/pitstop_log/exports/` and opened in a new tab;
@@ -162,6 +163,7 @@ the stored name stays the stable ID, only the display changes.
 | `pitstop_log.delete_odometer_point` | Delete a reading from the history. |
 | `pitstop_log.update_registration` | Update the registration. |
 | `pitstop_log.update_purchase_date` | Update the purchase date. |
+| `pitstop_log.update_tire_pressure` | Set the recommended tyre pressures (front/rear, in bar; empty value clears the field). |
 | `pitstop_log.update_brand_model` | Brand, model, year, photo, registration, purchase. |
 | `pitstop_log.add_maintenance_done` | Add a logbook entry (multiple natures, invoice, nature reset). |
 | `pitstop_log.update_maintenance` | Edit a logbook entry. |

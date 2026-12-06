@@ -41,6 +41,8 @@ from .const import (
     CONF_PURCHASE_DATE,
     CONF_TEMPLATE_PLANS,
     CONF_REGISTRATION,
+    CONF_TIRE_PRESSURE_FRONT,
+    CONF_TIRE_PRESSURE_REAR,
     CONF_VEHICLE_NAME,
     CONF_VEHICLE_TYPE,
     BRANDS,
@@ -92,6 +94,8 @@ def vehicle_details_schema(current_photo: str | None = None) -> vol.Schema:
             vol.Optional(CONF_MODEL_YEAR): int,
             vol.Optional(CONF_PURCHASE_DATE): str,
             vol.Optional(CONF_REGISTRATION): str,
+            vol.Optional(CONF_TIRE_PRESSURE_FRONT): vol.Coerce(float),
+            vol.Optional(CONF_TIRE_PRESSURE_REAR): vol.Coerce(float),
             vol.Required(CONF_ODOMETER, default=0): int,
             vol.Optional(CONF_PHOTO): FileSelector(
                 FileSelectorConfig(accept="image/*")
@@ -270,6 +274,19 @@ def _validate_date(value: str | None) -> str | None:
     return None
 
 
+def _validate_pressure(value: Any) -> str | None:
+    """Valider une pression de pneu (bar) : code d'erreur ou None."""
+    if value is None or value == "":
+        return None
+    try:
+        pressure = float(value)
+    except (TypeError, ValueError):
+        return "invalid_pressure"
+    if not 0 < pressure <= 10:
+        return "invalid_pressure"
+    return None
+
+
 class PitStopLogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Gestion du flux de configuration pour ajouter un véhicule."""
 
@@ -335,6 +352,12 @@ class PitStopLogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 error = _validate_date(user_input.get(CONF_PURCHASE_DATE))
                 if error:
                     errors[CONF_PURCHASE_DATE] = error
+                error = _validate_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT))
+                if error:
+                    errors[CONF_TIRE_PRESSURE_FRONT] = error
+                error = _validate_pressure(user_input.get(CONF_TIRE_PRESSURE_REAR))
+                if error:
+                    errors[CONF_TIRE_PRESSURE_REAR] = error
             if not errors:
                 # Identifiant interne stable basé sur le nom du véhicule
                 vehicle_id = slugify(user_input[CONF_VEHICLE_NAME])
@@ -530,6 +553,12 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
             error = _validate_date(user_input.get(CONF_PURCHASE_DATE))
             if error:
                 errors[CONF_PURCHASE_DATE] = error
+            error = _validate_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT))
+            if error:
+                errors[CONF_TIRE_PRESSURE_FRONT] = error
+            error = _validate_pressure(user_input.get(CONF_TIRE_PRESSURE_REAR))
+            if error:
+                errors[CONF_TIRE_PRESSURE_REAR] = error
             if not errors:
                 # Copie de la nouvelle photo téléversée, sinon conservation de l'actuelle
                 photo_url = defaults.get(CONF_PHOTO, "")
@@ -548,6 +577,8 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                         "model_year": user_input.get(CONF_MODEL_YEAR),
                         "purchase_date": user_input.get(CONF_PURCHASE_DATE),
                         "registration": user_input.get(CONF_REGISTRATION, ""),
+                        "tire_pressure_front": user_input.get(CONF_TIRE_PRESSURE_FRONT) or None,
+                        "tire_pressure_rear": user_input.get(CONF_TIRE_PRESSURE_REAR) or None,
                         "odometer": user_input.get(CONF_ODOMETER, 0),
                         "photo": photo_url,
                         "brand_logo": brand_logo(self._vehicle_brand),
@@ -584,6 +615,14 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                     CONF_REGISTRATION,
                     default=defaults.get(CONF_REGISTRATION, ""),
                 ): str,
+                vol.Optional(
+                    CONF_TIRE_PRESSURE_FRONT,
+                    default=defaults.get(CONF_TIRE_PRESSURE_FRONT),
+                ): vol.Coerce(float),
+                vol.Optional(
+                    CONF_TIRE_PRESSURE_REAR,
+                    default=defaults.get(CONF_TIRE_PRESSURE_REAR),
+                ): vol.Coerce(float),
                 vol.Required(
                     CONF_ODOMETER, default=defaults.get(CONF_ODOMETER, 0)
                 ): int,

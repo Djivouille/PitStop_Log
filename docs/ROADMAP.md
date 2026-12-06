@@ -17,7 +17,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 
 ### P2 — next
 - [ ] Preferred units (`preferences_units`): km/miles, L/gallons
-- [ ] Tyre pressure management: recommended pressure per tyre + last / next inflation check
+- [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
 
 ### P3 — later
@@ -31,7 +31,8 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [x] **Nature templates per vehicle type** (motorcycle / car / campervan / other) + generated gallery [docs/plan_templates.md](plan_templates.md) (`0.4.0-beta.5`)
 - [x] Renamed « maintenance / history » → « Maintenance logbook » (EN) / « carnet d'entretien » (FR), and « plan » → « maintenance nature » in the UI — FR/EN translations + Lovelace card
 - [x] **Dates in the card follow the Home Assistant locale** (FR `DD/MM/YYYY`, EN `MM/DD/YYYY`, otherwise ISO); backend and services stay ISO
-- [x] Brand logo gallery [docs/logos.md](logos.md) + **22 new brand logos** (Aprilia, Benelli, CFMoto, GasGas, Harley-Davidson, Kawasaki, Moto Guzzi, Piaggio, Royal Enfield, Triumph, Abarth, Alfa Romeo, BYD, Cupra, Land Rover, Lexus, Mercedes-Benz, Burstner, Carthago, Elnagh, Hymer, Weinsberg)
+- [x] Brand logo gallery [docs/logos.md](logos.md) + 22 new brand logos
+- [x] **Recommended tyre pressures (front/rear, bar)** as vehicle fields (config flow create/edit, service `pitstop_log.update_tire_pressure`, Lovelace card header editor + odometer line, PDF cover page) + **22 new brand logos** (Aprilia, Benelli, CFMoto, GasGas, Harley-Davidson, Kawasaki, Moto Guzzi, Piaggio, Royal Enfield, Triumph, Abarth, Alfa Romeo, BYD, Cupra, Land Rover, Lexus, Mercedes-Benz, Burstner, Carthago, Elnagh, Hymer, Weinsberg)
 
 ## ❌ Dropped
 - « Garage » concept (« my garage », « here are the vehicles in your garage ») — dropped after prototyping

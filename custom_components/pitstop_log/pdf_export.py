@@ -42,6 +42,7 @@ LABELS = {
         "brand_model": "Marque · modèle",
         "registration": "Immatriculation",
         "purchase_date": "Date d'achat",
+        "tire_pressure": "Pression pneus (AV/AR)",
         "col_date": "Date",
         "col_km": "Km",
         "col_actions": "Natures",
@@ -63,6 +64,7 @@ LABELS = {
         "brand_model": "Brand · model",
         "registration": "Registration",
         "purchase_date": "Purchase date",
+        "tire_pressure": "Tyre pressure (F/R)",
         "col_date": "Date",
         "col_km": "Km",
         "col_actions": "Natures",
@@ -676,13 +678,25 @@ def _cover_page(doc: PdfDoc, config_path: str, vehicle: dict, lang: str, page_in
     if vehicle.get("model_year"):
         brand_model += f" ({vehicle['model_year']})"
     today = date.today().isoformat()
+    def _fmt_bar(v):
+        if v is None or v == "":
+            return "\u2014"
+        text = f"{float(v):g}"
+        return text.replace(".", ",") if lang == "fr" else text
+
+    tp_front = vehicle.get("tire_pressure_front")
+    tp_rear = vehicle.get("tire_pressure_rear")
     lines = [
         (L["brand_model"], brand_model or "—"),
         (L["registration"], vehicle.get("registration") or "—"),
         (L["purchase_date"], _fmt_date(vehicle.get("purchase_date") or "", lang) or "—"),
         (L["odometer"], f"{vehicle.get('odometer', 0):,} km".replace(",", " "),),
-        (L["exported"], _fmt_date(today, lang)),
     ]
+    if tp_front is not None or tp_rear is not None:
+        lines.append(
+            (L["tire_pressure"], f"{_fmt_bar(tp_front)} / {_fmt_bar(tp_rear)} bar")
+        )
+    lines.append((L["exported"], _fmt_date(today, lang)))
     y = info_y
     for label, value in lines:
         ops.append(op_text(MARGIN + 60, y, 11, True, label + " :"))

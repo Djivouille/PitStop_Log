@@ -31,6 +31,8 @@
           "model_year": "Année-modèle",
           "purchase_date": "Date d'achat (AAAA-MM-JJ)",
           "registration": "Immatriculation / carte grise",
+          "tire_pressure_front": "Pression pneu avant (bar)",
+          "tire_pressure_rear": "Pression pneu arrière (bar)",
           "odometer": "Kilométrage actuel",
           "photo": "Photo du véhicule (téléverser une image)"
         }
@@ -110,7 +112,8 @@
       "name_already_used": "Un véhicule porte déjà ce nom.",
       "invalid_date": "Date invalide, format attendu : AAAA-MM-JJ.",
       "interval_required": "Un intervalle en km ou en mois doit être défini.",
-      "name_required": "Le nom de la nature ne peut pas être vide."
+      "name_required": "Le nom de la nature ne peut pas être vide.",
+      "invalid_pressure": "Pression invalide : entre 0 et 10 bar (exclus)"
     },
     "abort": {
       "already_configured": "Ce véhicule est déjà configuré."
@@ -225,6 +228,8 @@
           "model_year": "Année-modèle",
           "purchase_date": "Date d'achat (AAAA-MM-JJ)",
           "registration": "Immatriculation / carte grise",
+          "tire_pressure_front": "Pression pneu avant (bar)",
+          "tire_pressure_rear": "Pression pneu arrière (bar)",
           "odometer": "Kilométrage actuel",
           "photo": "Photo du véhicule (téléverser une image)"
         }
@@ -246,7 +251,8 @@
     },
     "error": {
       "invalid_date": "Date invalide, format attendu : AAAA-MM-JJ.",
-      "interval_required": "Un intervalle en km ou en mois doit être défini."
+      "interval_required": "Un intervalle en km ou en mois doit être défini.",
+      "invalid_pressure": "Pression invalide : entre 0 et 10 bar (exclus)"
     }
   },
   "entity": {
@@ -329,6 +335,24 @@
         }
       }
     },
+    "update_tire_pressure": {
+      "name": "Mettre à jour les pressions de pneus",
+      "description": "Renseigne les pressions de pneus recommandées d'un véhicule (avant / arrière, en bar). Une valeur vide efface le champ.",
+      "fields": {
+        "vehicle_id": {
+          "name": "Véhicule",
+          "description": "Identifiant ou nom du véhicule."
+        },
+        "tire_pressure_front": {
+          "name": "Pression pneu avant (bar)",
+          "description": "Pression recommandée avant, en bar (ex. 2.5). Vide = efface."
+        },
+        "tire_pressure_rear": {
+          "name": "Pression pneu arrière (bar)",
+          "description": "Pression recommandée arrière, en bar (ex. 2.9). Vide = efface."
+        }
+      }
+    },
     "update_brand_model": {
       "name": "Update brand and model",
       "description": "Updates the brand, model and optionally the photo, registration and purchase date of a vehicle.",
@@ -360,6 +384,14 @@
         "purchase_date": {
           "name": "Purchase date",
           "description": "Purchase date (optional)."
+        },
+        "tire_pressure_front": {
+          "name": "Pression pneu avant (bar)",
+          "description": "Pression recommandée avant, en bar (ex. 2.5). Vide = efface."
+        },
+        "tire_pressure_rear": {
+          "name": "Pression pneu arrière (bar)",
+          "description": "Pression recommandée arrière, en bar (ex. 2.9). Vide = efface."
         }
       }
     },
