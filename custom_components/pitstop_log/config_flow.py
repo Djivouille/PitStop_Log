@@ -17,6 +17,9 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 from homeassistant.util import slugify
 
@@ -41,8 +44,6 @@ from .const import (
     CONF_PURCHASE_DATE,
     CONF_TEMPLATE_PLANS,
     CONF_REGISTRATION,
-    coerce_optional_float,
-    coerce_optional_int,
     coerce_tire_pressure,
     CONF_TIRE_PRESSURE_FRONT,
     CONF_TIRE_PRESSURE_REAR,
@@ -73,6 +74,18 @@ def dropdown_selector(options: list[dict[str, str]]) -> SelectSelector:
     )
 
 
+def text_selector() -> TextSelector:
+    """Champ texte libre.
+
+    Utilisé pour les pressions/coûts : accepte la virgule (ex. « 2,5 »),
+    la coercion en nombre est faite dans le handler. Un validateur-fonction
+    (coerce_*) n'est PAS utilisable ici : voluptuous-serialize (épinglé par
+    HA) ne sait pas le sérialiser -> le schéma du formulaire ne peut pas être
+    envoyé au frontend -> la fenêtre se ferme (HTTP 500).
+    """
+    return TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
+
+
 def vehicle_type_options() -> list[dict[str, str]]:
     """Options du sélecteur de type de véhicule."""
     return [
@@ -94,12 +107,12 @@ def vehicle_details_schema(current_photo: str | None = None) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_VEHICLE_NAME): str,
-            vol.Optional(CONF_MODEL_YEAR): coerce_optional_int,
+            vol.Optional(CONF_MODEL_YEAR): vol.Any(None, vol.Coerce(int)),
             vol.Optional(CONF_PURCHASE_DATE): str,
             vol.Optional(CONF_REGISTRATION): str,
-            vol.Optional(CONF_TIRE_PRESSURE_FRONT): coerce_tire_pressure,
-            vol.Optional(CONF_TIRE_PRESSURE_REAR): coerce_tire_pressure,
-            vol.Required(CONF_ODOMETER, default=0): coerce_optional_int,
+            vol.Optional(CONF_TIRE_PRESSURE_FRONT): vol.Any(None, text_selector()),
+            vol.Optional(CONF_TIRE_PRESSURE_REAR): vol.Any(None, text_selector()),
+            vol.Required(CONF_ODOMETER, default=0): int,
             vol.Optional(CONF_PHOTO): FileSelector(
                 FileSelectorConfig(accept="image/*")
             ),
@@ -186,13 +199,13 @@ def apply_template_schema(vehicle_type: str) -> vol.Schema:
         schema[vol.Optional(f"{prefix}_enabled", default=enabled)] = bool
         schema[vol.Optional(f"{prefix}_name", default=tpl.get("name", ""))] = str
         if tpl.get("interval_km"):
-            schema[vol.Optional(f"{prefix}_interval_km", default=tpl["interval_km"])] = int
+            schema[vol.Optional(f"{prefix}_interval_km", default=tpl["interval_km"])] = vol.Any(None, vol.Coerce(int))
         else:
-            schema[vol.Optional(f"{prefix}_interval_km")] = int
+            schema[vol.Optional(f"{prefix}_interval_km")] = vol.Any(None, vol.Coerce(int))
         if tpl.get("interval_months"):
-            schema[vol.Optional(f"{prefix}_interval_months", default=tpl["interval_months"])] = int
+            schema[vol.Optional(f"{prefix}_interval_months", default=tpl["interval_months"])] = vol.Any(None, vol.Coerce(int))
         else:
-            schema[vol.Optional(f"{prefix}_interval_months")] = int
+            schema[vol.Optional(f"{prefix}_interval_months")] = vol.Any(None, vol.Coerce(int))
     return vol.Schema(schema)
 
 
@@ -246,9 +259,9 @@ def template_plans_from_input(
 PLAN_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_PLAN_NAME): str,
-        vol.Optional(CONF_INTERVAL_KM): coerce_optional_int,
-        vol.Optional(CONF_INTERVAL_MONTHS): coerce_optional_int,
-        vol.Optional(CONF_LAST_KM): coerce_optional_int,
+        vol.Optional(CONF_INTERVAL_KM): vol.Any(None, vol.Coerce(int)),
+        vol.Optional(CONF_INTERVAL_MONTHS): vol.Any(None, vol.Coerce(int)),
+        vol.Optional(CONF_LAST_KM): vol.Any(None, vol.Coerce(int)),
         vol.Optional(CONF_LAST_DATE): str,
     }
 )
@@ -257,9 +270,9 @@ PLAN_SCHEMA = vol.Schema(
 HISTORY_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_DATE): str,
-        vol.Required(CONF_KM): coerce_optional_int,
+        vol.Required(CONF_KM): int,
         vol.Required(CONF_ACTIONS): str,
-        vol.Optional(CONF_COST): coerce_optional_float,
+        vol.Optional(CONF_COST): vol.Any(None, vol.Coerce(float)),
         vol.Optional(CONF_INVOICE_PATH): str,
         vol.Optional("delete"): bool,
     }
@@ -278,11 +291,14 @@ def _validate_date(value: str | None) -> str | None:
 
 
 def _validate_pressure(value: Any) -> str | None:
-    """Valider une pression de pneu (bar) : code d'erreur ou None."""
+    """Valider une pression de pneu (bar) : code d'erreur ou None.
+
+    Accepte la virgule comme séparateur de décimales (« 2,5 »).
+    """
     if value is None or value == "":
         return None
     try:
-        pressure = float(value)
+        pressure = float(str(value).replace(",", "."))
     except (TypeError, ValueError):
         return "invalid_pressure"
     if not 0 < pressure <= 10:
@@ -371,7 +387,15 @@ class PitStopLogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         self.hass, user_input[CONF_PHOTO], vehicle_id
                     )
                 # Étape suivante : appliquer ou non le gabarit de plans
-                self._pending_vehicle = (vehicle_id, dict(user_input), photo_url)
+                # (pressions stockées en float, virgule acceptée)
+                details = dict(user_input)
+                details[CONF_TIRE_PRESSURE_FRONT] = coerce_tire_pressure(
+                    user_input.get(CONF_TIRE_PRESSURE_FRONT)
+                )
+                details[CONF_TIRE_PRESSURE_REAR] = coerce_tire_pressure(
+                    user_input.get(CONF_TIRE_PRESSURE_REAR)
+                )
+                self._pending_vehicle = (vehicle_id, details, photo_url)
                 return await self.async_step_apply_template()
 
         return self.async_show_form(
@@ -467,7 +491,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
         defaults = {**REMINDER_DEFAULTS, **dict(self.config_entry.options)}
         schema = vol.Schema(
             {
-                vol.Optional(key, default=defaults[key]): coerce_optional_int
+                vol.Optional(key, default=defaults[key]): vol.Any(None, vol.Coerce(int))
                 for key in REMINDER_DEFAULTS
             }
         )
@@ -581,8 +605,8 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                         "model_year": user_input.get(CONF_MODEL_YEAR),
                         "purchase_date": user_input.get(CONF_PURCHASE_DATE),
                         "registration": user_input.get(CONF_REGISTRATION, ""),
-                        "tire_pressure_front": user_input.get(CONF_TIRE_PRESSURE_FRONT) or None,
-                        "tire_pressure_rear": user_input.get(CONF_TIRE_PRESSURE_REAR) or None,
+                        "tire_pressure_front": coerce_tire_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT)),
+                        "tire_pressure_rear": coerce_tire_pressure(user_input.get(CONF_TIRE_PRESSURE_REAR)),
                         "odometer": user_input.get(CONF_ODOMETER) or 0,
                         "photo": photo_url,
                         "brand_logo": brand_logo(self._vehicle_brand),
@@ -599,6 +623,8 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                             CONF_MODEL: self._vehicle_model,
                             **user_input,
                             CONF_PHOTO: photo_url,
+                            CONF_TIRE_PRESSURE_FRONT: coerce_tire_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT)),
+                            CONF_TIRE_PRESSURE_REAR: coerce_tire_pressure(user_input.get(CONF_TIRE_PRESSURE_REAR)),
                         },
                     )
                 )
@@ -611,7 +637,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 ): str,
                 vol.Optional(
                     CONF_MODEL_YEAR, default=defaults.get(CONF_MODEL_YEAR)
-                ): coerce_optional_int,
+                ): vol.Any(None, vol.Coerce(int)),
                 vol.Optional(
                     CONF_PURCHASE_DATE, default=defaults.get(CONF_PURCHASE_DATE, "")
                 ): str,
@@ -622,14 +648,14 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_TIRE_PRESSURE_FRONT,
                     default=defaults.get(CONF_TIRE_PRESSURE_FRONT),
-                ): coerce_tire_pressure,
+                ): vol.Any(None, text_selector()),
                 vol.Optional(
                     CONF_TIRE_PRESSURE_REAR,
                     default=defaults.get(CONF_TIRE_PRESSURE_REAR),
-                ): coerce_tire_pressure,
+                ): vol.Any(None, text_selector()),
                 vol.Required(
                     CONF_ODOMETER, default=defaults.get(CONF_ODOMETER) or 0
-                ): coerce_optional_int,
+                ): int,
                 vol.Optional(CONF_PHOTO): FileSelector(
                     FileSelectorConfig(accept="image/*")
                 ),
@@ -737,13 +763,13 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_PLAN_NAME, default=plan.get("name", "")): str,
                 vol.Optional(
                     CONF_INTERVAL_KM, default=plan.get("interval_km")
-                ): coerce_optional_int,
+                ): vol.Any(None, vol.Coerce(int)),
                 vol.Optional(
                     CONF_INTERVAL_MONTHS, default=plan.get("interval_months")
-                ): coerce_optional_int,
+                ): vol.Any(None, vol.Coerce(int)),
                 vol.Optional(
                     CONF_LAST_KM, default=plan.get("last_km")
-                ): coerce_optional_int,
+                ): vol.Any(None, vol.Coerce(int)),
                 vol.Optional(
                     CONF_LAST_DATE, default=plan.get("last_date", "")
                 ): str,
@@ -835,11 +861,11 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(CONF_DATE, default=entry.get("date", "")): str,
-                vol.Required(CONF_KM, default=entry.get("km") or 0): coerce_optional_int,
+                vol.Required(CONF_KM, default=entry.get("km") or 0): int,
                 vol.Required(CONF_ACTIONS, default=entry.get("actions", "")): str,
                 vol.Optional(
                     CONF_COST, default=entry.get("cost")
-                ): coerce_optional_float,
+                ): vol.Any(None, vol.Coerce(float)),
                 vol.Optional(
                     CONF_INVOICE_PATH, default=entry.get("invoice_url", "")
                 ): str,
