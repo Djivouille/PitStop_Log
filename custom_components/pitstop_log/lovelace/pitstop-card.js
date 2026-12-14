@@ -214,7 +214,8 @@ const PS_DEFAULT_STRINGS = {
   "tire_pressure": "Pression pneus AV/AR",
   "tire_pressure_edit_hint": "Pressions recommand\u00e9es (modifiables via la roue crant\u00e9e de l'en-t\u00eate)",
   "ct_next": "Prochain CT",
-  "ct_hint": "Prochain contr\u00f4le technique (dernier CT du carnet + 2 ans)",
+  "ct_hint": "Dernier CT + 2 ans (voiture) / 3 ans (moto), collection 5 ans ; 1er CT avant la 4e/5e ann\u00e9e de mise en circulation ; exon\u00e9r\u00e9 avant 1960",
+  "ct_exempt": "Exon\u00e9r\u00e9 (avant 1960)",
   "err_pressure": "Pression invalide (0 < p \u2264 10 bar).",
   "err_model": "Saisissez un mod\u00e8le.",
   "editor_title": "PitStop Log : s\u00e9lection du v\u00e9hicule",
@@ -342,10 +343,50 @@ function psLastCt(history) {
   return last;
 }
 
-/** Prochaine \u00e9ch\u00e9ance CT = dernier CT du carnet + 24 mois (r\u00e8gle FR), ou null. */
-function psNextCt(history) {
+/**
+ * R\u00e8gles du contr\u00f4le technique (FR) selon la cat\u00e9gorie du v\u00e9hicule :
+ * - moto / scooter (L) : 1er CT avant le 5e anniversaire, puis tous les 3 ans
+ * - voiture / camping-car (M1) : 1er CT avant le 4e anniversaire, puis tous les 2 ans
+ * - v\u00e9hicule de collection (30 ans+) : tous les 5 ans
+ * - mise en circulation avant 1960 : exon\u00e9r\u00e9
+ * Mise en circulation = date d'achat, sinon 1er janvier de l'ann\u00e9e-mod\u00e8le.
+ */
+function psCtConfig(attrs) {
+  const type = String((attrs && attrs.type) || "car").toLowerCase();
+  const isMoto = type === "moto";
+  const circu =
+    (attrs && attrs.purchase_date) ||
+    (attrs && attrs.model_year ? String(attrs.model_year) + "-01-01" : null);
+  let renewMonths = isMoto ? 36 : 24;
+  let firstYears = isMoto ? 5 : 4;
+  let exempt = false;
+  let collection = false;
+  if (circu) {
+    const y = parseInt(String(circu).slice(0, 4), 10);
+    if (!isNaN(y)) {
+      if (y < 1960) {
+        exempt = true;
+      } else if (parseInt(psTodayIso().slice(0, 4), 10) - y >= 30) {
+        collection = true; // v\u00e9hicule de collection : tous les 5 ans
+        renewMonths = 60;
+      }
+    }
+  }
+  return { circu: circu, renewMonths: renewMonths, firstYears: firstYears, exempt: exempt, collection: collection };
+}
+
+/**
+ * Prochaine \u00e9ch\u00e9ance CT : "exempt" si exon\u00e9r\u00e9, sinon dernier CT du carnet
+ * + intervalle de renouvellement, sinon 1er CT = mise en circulation + 4/5 ans.
+ * Renvoie une date ISO, "exempt", ou null (inconnu).
+ */
+function psNextCt(history, attrs) {
+  const cfg = psCtConfig(attrs);
+  if (cfg.exempt) return "exempt";
   const last = psLastCt(history);
-  return last ? psAddMonths(last, 24) : null;
+  if (last) return psAddMonths(last, cfg.renewMonths);
+  if (cfg.circu) return psAddMonths(cfg.circu, cfg.firstYears * 12);
+  return null;
 }
 
 /** Libell\u00e9 traduit d'un jeton de statut (not_urgent, urgent, ...). */
@@ -935,8 +976,8 @@ class PitstopCard extends HTMLElement {
       .join("");
 
     const allHistory = attrs.history || [];
-    const ctNext = psNextCt(allHistory);
-    const ctOverdue = ctNext ? ctNext < psTodayIso() : false;
+    const ctNext = psNextCt(allHistory, attrs);
+    const ctOverdue = typeof ctNext === "string" && ctNext !== "exempt" ? ctNext < psTodayIso() : false;
     const history = (this._showAllHistory ? allHistory : allHistory.slice(0, 3))
       .map(
         (h) => `
@@ -1001,7 +1042,7 @@ class PitstopCard extends HTMLElement {
           </div>
           <div class="cell cell-ct" title="${psT("ct_hint")}">
             <div class="label">${psT("ct_next")}</div>
-            <div class="value${ctOverdue ? " overdue" : ""}">${ctNext ? psDateFmt(ctNext) : "\u2014"}</div>
+            <div class="value${ctOverdue ? " overdue" : ""}">${ctNext === "exempt" ? psT("ct_exempt") : ctNext ? psDateFmt(ctNext) : "\u2014"}</div>
           </div>
         </div>
         <div class="section">${psT("plans_title")}${hasPlans ? ` <span class="status" style="border-color:${statusColor};color:${statusColor}">${psStatus(main.state)}</span>` : ""}          <span class="gear gear-plans" title="${psT("manage_plans_hint")}">

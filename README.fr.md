@@ -116,7 +116,7 @@ modifier directement depuis la carte** :
 
 - ⚙️ roue crantée de la cellule Kilométrage → relevés (ajout, ✎ modification, ✖ suppression) ;
 - ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat, pressions pneus (AV/AR, bar) ;
-- 🛞 bloc « Pression pneus AV/AR » séparé sur la même ligne que le bloc Kilométrage, plus un bloc « Prochain CT » (dernier contrôle technique du carnet + 2 ans, en rouge si dépassé), avec les pressions configurées en bars (modification via la roue crantée de l'en-tête) ;
+- 🛞 bloc « Pression pneus AV/AR » séparé sur la même ligne que le bloc Kilométrage, plus un bloc « Prochain CT » avec les règles FR : dernier CT du carnet + 2 ans (voiture) / 3 ans (moto), véhicule de collection (30 ans+) tous les 5 ans, exonéré avant 1960, et 1er CT = mise en circulation + 4/5 ans si aucun CT dans le carnet (en rouge si dépassé) ; gabarit moto : CT tous les 36 mois, avec les pressions configurées en bars (modification via la roue crantée de l'en-tête) ;
 - ➕ bouton « Ajouter une entrée au carnet » → formulaire complet (natures multiples, facture) ;
 - ⚙️ roue crantée de la section carnet d'entretien → gestion complète du carnet ;
 - 🖨️ icône imprimante de la section carnet d'entretien → **export PDF** du carnet complet, généré côté serveur (Python pur, sans dépendance) : page de garde avec photo et infos du véhicule, tableau de toutes les entrées, puis une page par pièce jointe (images pleine page, factures PDF fusionnées page par page). Le PDF est écrit dans `/local/pitstop_log/exports/` et ouvert dans un nouvel onglet ;

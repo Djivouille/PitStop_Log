@@ -32,7 +32,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [x] Renommage « entretien / historique » → « carnet d'entretien » (FR) / « Maintenance logbook » (EN), et « plan » → « nature d'entretien » dans l'UI — traductions FR/EN + carte Lovelace
 - [x] **Dates de la carte au format de la locale Home Assistant** (FR `JJ/MM/AAAA`, EN `MM/DD/YYYY`, sinon ISO) ; backend et services restent en ISO
 - [x] Galerie de logos de marques [docs/logos.md](logos.md) + 22 nouveaux logos
-- [x] **Bloc « Prochain CT »** sur la ligne kilométrage de la carte (dernier contrôle technique du carnet + 2 ans, en rouge si dépassé)
+- [x] **Bloc « Prochain CT »** sur la ligne kilométrage de la carte avec les règles FR (voiture +2 ans / moto +3 ans / collection 5 ans / exonération avant 1960, 1er CT = mise en circulation + 4/5 ans), en rouge si dépassé ; gabarit moto : CT tous les 36 mois
 - [x] **Pressions de pneus recommandées (AV/AR, bar)** en champs véhicule (création/édition, service `pitstop_log.update_tire_pressure`, éditeur carte Lovelace + bloc pression pneus dédié sur la ligne kilométrage (édition via la roue de l'en-tête), page de garde PDF) + **22 nouveaux logos de marques** (Aprilia, Benelli, CFMoto, GasGas, Harley-Davidson, Kawasaki, Moto Guzzi, Piaggio, Royal Enfield, Triumph, Abarth, Alfa Romeo, BYD, Cupra, Land Rover, Lexus, Mercedes-Benz, Burstner, Carthago, Elnagh, Hymer, Weinsberg)
 
 ## ❌ Abandonné

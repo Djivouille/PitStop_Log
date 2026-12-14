@@ -15,7 +15,7 @@ modification des gabarits (la CI vérifie que la page est à jour).
   (`tpl_custom_1` à `tpl_custom_3`), non stockés dans ce fichier.
 - Copie servie à l'exécution : `/local/pitstop_log/plan_templates.json`.
 
-## Moto (7 natures)
+## Moto (8 natures)
 
 | Entretien (FR) | Maintenance (EN) | Nom stocké | Slug | Intervalle (km) | Intervalle (mois) |
 |---|---|---|---|---|---|
@@ -26,6 +26,7 @@ modification des gabarits (la CI vérifie que la page est à jour).
 | Pneus | Tires | `Pneus` | `pneus` | 10 000 | — |
 | Batterie | Battery | `Batterie` | `batterie` | — | 12 |
 | Révision | General service | `Révision` | `revision` | 12 000 | 12 |
+| Contrôle technique | Technical inspection (MOT) | `Contrôle technique` | `controle_technique` | — | 36 |
 
 ## Voiture (7 natures)
 
