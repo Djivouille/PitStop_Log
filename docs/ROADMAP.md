@@ -17,6 +17,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 
 ### P2 — next
 - [ ] Preferred units (`preferences_units`): km/miles, L/gallons
+- [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
 

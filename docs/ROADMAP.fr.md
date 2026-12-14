@@ -16,7 +16,8 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] Listée directement dans le Marketplace HACS (boutons bleus « Open marketplace repository on my HA » / « Add integration to my HA ») : soumettre le dépôt à `hacs/default`, plus besoin de dépôt personnalisé
 
 ### P2 — ensuite
-- [ ] Unités préférées (`preferences_units`) : km/miles, L/gallons
+- [ ] Unités préférées (`preferences_units`) : km/miles, L/gal
+- [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔localelons
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
 
