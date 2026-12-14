@@ -213,6 +213,8 @@ const PS_DEFAULT_STRINGS = {
   "tire_pressure_rear": "Pression pneu arri\u00e8re (bar)",
   "tire_pressure": "Pression pneus AV/AR",
   "tire_pressure_edit_hint": "Pressions recommand\u00e9es (modifiables via la roue crant\u00e9e de l'en-t\u00eate)",
+  "ct_next": "Prochain CT",
+  "ct_hint": "Prochain contr\u00f4le technique (dernier CT du carnet + 2 ans)",
   "err_pressure": "Pression invalide (0 < p \u2264 10 bar).",
   "err_model": "Saisissez un mod\u00e8le.",
   "editor_title": "PitStop Log : s\u00e9lection du v\u00e9hicule",
@@ -297,6 +299,53 @@ function psName(name) {
   const names =
     (PS_STRINGS && PS_STRINGS.plan_names) || PS_DEFAULT_STRINGS.plan_names || {};
   return names[psSlug(name)] || name;
+}
+
+/** Date du jour en ISO local (AAAA-MM-JJ). */
+function psTodayIso() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+/** Ajoute des mois calendaires \u00e0 une date ISO (jour clamp\u00e9, ex. 29/02 -> 28/02). */
+function psAddMonths(iso, months) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  let y = +m[1];
+  let mo = +m[2] - 1 + months;
+  let d = +m[3];
+  y += Math.floor(mo / 12);
+  mo = ((mo % 12) + 12) % 12;
+  const dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  if (d > dim) d = dim;
+  const p = (n) => String(n).padStart(2, "0");
+  return y + "-" + p(mo + 1) + "-" + p(d);
+}
+
+/** Derni\u00e8re date de contr\u00f4le technique trouv\u00e9e dans l'historique du carnet. */
+function psLastCt(history) {
+  let last = null;
+  for (const e of history || []) {
+    const actions = (e && e.actions) || [];
+    const isCt = actions.some((a) => {
+      const slug = psSlug(a);
+      return (
+        slug === "controle_technique" ||
+        slug === "ct" ||
+        (slug.includes("controle") && slug.includes("technique")) ||
+        (slug.indexOf("ct") === 0 && slug.includes("technique"))
+      );
+    });
+    if (isCt && e && e.date && (!last || e.date > last)) last = e.date;
+  }
+  return last;
+}
+
+/** Prochaine \u00e9ch\u00e9ance CT = dernier CT du carnet + 24 mois (r\u00e8gle FR), ou null. */
+function psNextCt(history) {
+  const last = psLastCt(history);
+  return last ? psAddMonths(last, 24) : null;
 }
 
 /** Libell\u00e9 traduit d'un jeton de statut (not_urgent, urgent, ...). */
@@ -886,6 +935,8 @@ class PitstopCard extends HTMLElement {
       .join("");
 
     const allHistory = attrs.history || [];
+    const ctNext = psNextCt(allHistory);
+    const ctOverdue = ctNext ? ctNext < psTodayIso() : false;
     const history = (this._showAllHistory ? allHistory : allHistory.slice(0, 3))
       .map(
         (h) => `
@@ -947,6 +998,10 @@ class PitstopCard extends HTMLElement {
                 ? PitstopCard._fmtBar(attrs.tire_pressure_front) + "/" + PitstopCard._fmtBar(attrs.tire_pressure_rear) + " bars"
                 : "\u2014"
             }</div>
+          </div>
+          <div class="cell cell-ct" title="${psT("ct_hint")}">
+            <div class="label">${psT("ct_next")}</div>
+            <div class="value${ctOverdue ? " overdue" : ""}">${ctNext ? psDateFmt(ctNext) : "\u2014"}</div>
           </div>
         </div>
         <div class="section">${psT("plans_title")}${hasPlans ? ` <span class="status" style="border-color:${statusColor};color:${statusColor}">${psStatus(main.state)}</span>` : ""}          <span class="gear gear-plans" title="${psT("manage_plans_hint")}">
@@ -1725,9 +1780,10 @@ class PitstopCard extends HTMLElement {
       .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 0 16px 8px; }
       .cell { background: var(--secondary-background-color, #f5f5f5); border-radius: 10px; padding: 10px; }
       .cell-km { cursor: pointer; }
-      .cell-km, .cell-tires { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
-      .cell-km .label, .cell-tires .label { margin: 0; text-transform: none; letter-spacing: 0; }
-      .cell-km .value, .cell-tires .value { margin: 0 0 0 auto; font-size: 15px; font-weight: 600; white-space: nowrap; }
+      .cell-km, .cell-tires, .cell-ct { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+      .cell-km .label, .cell-tires .label, .cell-ct .label { margin: 0; text-transform: none; letter-spacing: 0; }
+      .cell-km .value, .cell-tires .value, .cell-ct .value { margin: 0 0 0 auto; font-size: 15px; font-weight: 600; white-space: nowrap; }
+      .cell-ct .value.overdue { color: var(--error-color, #db4437); }
       .src-badge { font-size: 10px; font-weight: 600; color: var(--secondary-text-color, #727272); border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
       .label { font-size: 11px; color: var(--secondary-text-color, #727272); text-transform: uppercase; letter-spacing: 0.5px; }
       .value { font-size: 20px; font-weight: 500; margin-top: 2px; }
