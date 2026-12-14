@@ -504,7 +504,7 @@ class PitstopCard extends HTMLElement {
           this._device_label = device
             ? device.name_by_user || device.name || null
             : null;
-          this._render();
+          if (!this._overlayOpen()) this._render();
         },
         () => {
           this._device_promise = null;
