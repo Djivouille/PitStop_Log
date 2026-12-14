@@ -137,7 +137,12 @@ et les services restent en ISO `AAAA-MM-JJ`.
 **Utilisation** : Modifier → ajouter carte → **« PitStop Log »**. L'éditeur
 visuel propose un menu déroulant listant les véhicules (noms des appareils) et
 un titre optionnel — **aucun YAML**. Le fichier JS est copié automatiquement
-dans `/config/www/pitstop_log/lovelace/` au démarrage.
+dans `/config/www/pitstop_log/lovelace/` au démarrage **et à chaque rechargement
+de l'intégration**, et un fichier-sonde `version.txt` est écrit à côté.
+
+**Après une mise à jour HACS** (la carte Lovelace ne se met pas à jour toute seule) :
+1. **Recharger l'intégration** : Paramètres → Appareils et services → PitStop Log → ⋮ → **Recharger** (cela recopie le nouveau `pitstop-card.js` dans `/config/www/pitstop_log/`) ;
+2. puis **Ctrl+F5** (Cmd+Shift+R sur Mac) une fois sur le dashboard pour vider le cache navigateur de la ressource JS. La carte vérifie aussi `version.txt` à son chargement et recharge automatiquement le dashboard si elle détecte une carte plus récente.
 
 Les natures affichées sont traduites via `plan_names` (`locales/<langue>.json`) :
 le nom stocké reste l'identifiant stable, seul l'affichage change.

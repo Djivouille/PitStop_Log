@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import logging
 import os
 import secrets
@@ -150,6 +151,13 @@ async def _sync_www_assets(hass: HomeAssistant) -> None:
     source_lovelace = os.path.join(integration_dir, "lovelace")
     target_lovelace = os.path.join(www_dir, "www/pitstop_log/lovelace")
     await hass.async_add_executor_job(_sync_files, source_lovelace, target_lovelace)
+
+    # Sonde de version pour la mise à jour auto de la carte Lovelace
+    await hass.async_add_executor_job(
+        _write_version_file,
+        integration_dir,
+        os.path.join(www_dir, "www/pitstop_log/version.txt"),
+    )
 
     # Liste des marques copiée vers www (lue par la carte pour ses
     # menus déroulants, identiques à ceux du flux de création)
@@ -531,6 +539,19 @@ def _sync_single_file(source: str, target: str) -> None:
     with open(source, "rb") as src:
         with open(target, "wb") as dst:
             dst.write(src.read())
+
+
+def _write_version_file(integration_dir: str, target: str) -> None:
+    """Écrire la version du manifest dans www/pitstop_log/version.txt.
+
+    Fichier-sonde lu par la carte Lovelace (sans cache) pour détecter
+    une mise à jour de la carte et recharger automatiquement le dashboard.
+    """
+    with open(os.path.join(integration_dir, "manifest.json"), encoding="utf-8") as f:
+        version = str(json.load(f).get("version", ""))
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(version)
 
 
 def _sync_files(source_dir: str, target_dir: str, suffix: str | None = None) -> None:

@@ -1870,6 +1870,35 @@ class PitstopCard extends HTMLElement {
   }
 }
 
+/**
+ * Sonde de mise \u00e0 jour de la carte : relit /local/pitstop_log/version.txt
+ * SANS cache et compare avec la version m\u00e9moris\u00e9e au chargement pr\u00e9c\u00e9dent.
+ * Si la carte a \u00e9t\u00e9 mise \u00e0 jour (fichier recopi\u00e9 dans /config/www au rechargement
+ * de l'int\u00e9gration), le dashboard est recharg\u00e9 automatiquement pour prendre
+ * le nouveau JS. Garde-fou localStorage : un seul rechargement par version.
+ */
+function psCheckCardVersion() {
+  try {
+    var key = "pitstop_log_card_version";
+    fetch("/local/pitstop_log/version.txt?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (v) {
+        v = (v || "").trim();
+        if (!v) return;
+        var prev = null;
+        try { prev = localStorage.getItem(key); } catch (e) {}
+        if (prev && prev !== v) {
+          try { localStorage.setItem(key, v); } catch (e) {}
+          location.reload();
+        } else if (!prev) {
+          try { localStorage.setItem(key, v); } catch (e) {}
+        }
+      })
+      .catch(function () {});
+  } catch (e) {}
+}
+psCheckCardVersion();
+
 customElements.define("pitstop-card-editor", PitstopCardEditor);
 customElements.define("pitstop-card", PitstopCard);
 window.customCards = window.customCards || [];

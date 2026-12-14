@@ -137,7 +137,12 @@ and the services keep ISO `YYYY-MM-DD`.
 **Usage**: Edit → add card → **“PitStop Log”**. The visual editor offers a
 dropdown listing your vehicles (device names) and an optional title —
 **no YAML**. The JS file is copied automatically to
-`/config/www/pitstop_log/lovelace/` at startup.
+`/config/www/pitstop_log/lovelace/` at startup **and on every integration
+reload**, and a `version.txt` probe file is written next to it.
+
+**After a HACS update** (the Lovelace card does not refresh by itself):
+1. **Reload the integration**: Settings → Devices & services → PitStop Log → ⋮ → **Reload** (this copies the new `pitstop-card.js` into `/config/www/pitstop_log/`);
+2. then press **Ctrl+F5** (Cmd+Shift+R on Mac) once on the dashboard to purge the browser cache of the JS resource. The card also self-checks `version.txt` on load and reloads the dashboard automatically when it detects a newer card.
 
 Displayed natures are translated via `plan_names` (`locales/<lang>.json`):
 the stored name stays the stable ID, only the display changes.
