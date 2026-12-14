@@ -41,6 +41,7 @@ from .const import (
     CONF_PURCHASE_DATE,
     CONF_TEMPLATE_PLANS,
     CONF_REGISTRATION,
+    coerce_tire_pressure,
     CONF_TIRE_PRESSURE_FRONT,
     CONF_TIRE_PRESSURE_REAR,
     CONF_VEHICLE_NAME,
@@ -94,8 +95,8 @@ def vehicle_details_schema(current_photo: str | None = None) -> vol.Schema:
             vol.Optional(CONF_MODEL_YEAR): int,
             vol.Optional(CONF_PURCHASE_DATE): str,
             vol.Optional(CONF_REGISTRATION): str,
-            vol.Optional(CONF_TIRE_PRESSURE_FRONT): vol.Coerce(float),
-            vol.Optional(CONF_TIRE_PRESSURE_REAR): vol.Coerce(float),
+            vol.Optional(CONF_TIRE_PRESSURE_FRONT): coerce_tire_pressure,
+            vol.Optional(CONF_TIRE_PRESSURE_REAR): coerce_tire_pressure,
             vol.Required(CONF_ODOMETER, default=0): int,
             vol.Optional(CONF_PHOTO): FileSelector(
                 FileSelectorConfig(accept="image/*")
@@ -618,11 +619,11 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_TIRE_PRESSURE_FRONT,
                     default=defaults.get(CONF_TIRE_PRESSURE_FRONT),
-                ): vol.Coerce(float),
+                ): coerce_tire_pressure,
                 vol.Optional(
                     CONF_TIRE_PRESSURE_REAR,
                     default=defaults.get(CONF_TIRE_PRESSURE_REAR),
-                ): vol.Coerce(float),
+                ): coerce_tire_pressure,
                 vol.Required(
                     CONF_ODOMETER, default=defaults.get(CONF_ODOMETER, 0)
                 ): int,

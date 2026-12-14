@@ -123,6 +123,13 @@ CONF_PURCHASE_DATE = "purchase_date"
 CONF_REGISTRATION = "registration"
 CONF_TIRE_PRESSURE_FRONT = "tire_pressure_front"
 CONF_TIRE_PRESSURE_REAR = "tire_pressure_rear"
+
+
+def coerce_tire_pressure(value):
+    """Coercition pour les schémas voluptuous : None/'' -> None, '2,5' -> 2.5."""
+    if value is None or value == "":
+        return None
+    return float(str(value).replace(",", "."))
 CONF_ODOMETER = "odometer"
 CONF_PHOTO = "photo"
 CONF_BRAND_LOGO = "brand_logo"

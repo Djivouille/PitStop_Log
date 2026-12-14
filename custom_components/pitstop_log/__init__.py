@@ -26,6 +26,7 @@ from .const import (
     CONF_ODOMETER,
     CONF_PURCHASE_DATE,
     CONF_REGISTRATION,
+    coerce_tire_pressure,
     CONF_TIRE_PRESSURE_FRONT,
     CONF_TIRE_PRESSURE_REAR,
     CONF_TEMPLATE_PLANS,
@@ -386,8 +387,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         schema=vol.Schema(
             {
                 vol.Required("vehicle_id"): str,
-                vol.Optional("tire_pressure_front"): vol.Coerce(float),
-                vol.Optional("tire_pressure_rear"): vol.Coerce(float),
+                vol.Optional("tire_pressure_front"): coerce_tire_pressure,
+                vol.Optional("tire_pressure_rear"): coerce_tire_pressure,
             }
         ),
     )
@@ -404,8 +405,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
                 vol.Optional("photo_base64"): str,
                 vol.Optional("registration"): str,
                 vol.Optional("purchase_date"): str,
-                vol.Optional("tire_pressure_front"): vol.Coerce(float),
-                vol.Optional("tire_pressure_rear"): vol.Coerce(float),
+                vol.Optional("tire_pressure_front"): coerce_tire_pressure,
+                vol.Optional("tire_pressure_rear"): coerce_tire_pressure,
             }
         ),
     )
