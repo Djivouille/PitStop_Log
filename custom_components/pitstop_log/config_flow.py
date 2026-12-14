@@ -41,6 +41,8 @@ from .const import (
     CONF_PURCHASE_DATE,
     CONF_TEMPLATE_PLANS,
     CONF_REGISTRATION,
+    coerce_optional_float,
+    coerce_optional_int,
     coerce_tire_pressure,
     CONF_TIRE_PRESSURE_FRONT,
     CONF_TIRE_PRESSURE_REAR,
@@ -92,7 +94,7 @@ def vehicle_details_schema(current_photo: str | None = None) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_VEHICLE_NAME): str,
-            vol.Optional(CONF_MODEL_YEAR): int,
+            vol.Optional(CONF_MODEL_YEAR): vol.Any(None, vol.Coerce(int)),
             vol.Optional(CONF_PURCHASE_DATE): str,
             vol.Optional(CONF_REGISTRATION): str,
             vol.Optional(CONF_TIRE_PRESSURE_FRONT): coerce_tire_pressure,
@@ -244,9 +246,9 @@ def template_plans_from_input(
 PLAN_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_PLAN_NAME): str,
-        vol.Optional(CONF_INTERVAL_KM): int,
-        vol.Optional(CONF_INTERVAL_MONTHS): int,
-        vol.Optional(CONF_LAST_KM): int,
+        vol.Optional(CONF_INTERVAL_KM): coerce_optional_int,
+        vol.Optional(CONF_INTERVAL_MONTHS): coerce_optional_int,
+        vol.Optional(CONF_LAST_KM): coerce_optional_int,
         vol.Optional(CONF_LAST_DATE): str,
     }
 )
@@ -255,9 +257,9 @@ PLAN_SCHEMA = vol.Schema(
 HISTORY_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_DATE): str,
-        vol.Required(CONF_KM): int,
+        vol.Required(CONF_KM): coerce_optional_int,
         vol.Required(CONF_ACTIONS): str,
-        vol.Optional(CONF_COST): vol.Coerce(float),
+        vol.Optional(CONF_COST): coerce_optional_float,
         vol.Optional(CONF_INVOICE_PATH): str,
         vol.Optional("delete"): bool,
     }
@@ -608,7 +610,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 ): str,
                 vol.Optional(
                     CONF_MODEL_YEAR, default=defaults.get(CONF_MODEL_YEAR)
-                ): int,
+                ): vol.Any(None, vol.Coerce(int)),
                 vol.Optional(
                     CONF_PURCHASE_DATE, default=defaults.get(CONF_PURCHASE_DATE, "")
                 ): str,
@@ -625,7 +627,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                     default=defaults.get(CONF_TIRE_PRESSURE_REAR),
                 ): coerce_tire_pressure,
                 vol.Required(
-                    CONF_ODOMETER, default=defaults.get(CONF_ODOMETER, 0)
+                    CONF_ODOMETER, default=defaults.get(CONF_ODOMETER) or 0
                 ): int,
                 vol.Optional(CONF_PHOTO): FileSelector(
                     FileSelectorConfig(accept="image/*")
@@ -734,11 +736,13 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_PLAN_NAME, default=plan.get("name", "")): str,
                 vol.Optional(
                     CONF_INTERVAL_KM, default=plan.get("interval_km")
-                ): int,
+                ): coerce_optional_int,
                 vol.Optional(
                     CONF_INTERVAL_MONTHS, default=plan.get("interval_months")
-                ): int,
-                vol.Optional(CONF_LAST_KM, default=plan.get("last_km")): int,
+                ): coerce_optional_int,
+                vol.Optional(
+                    CONF_LAST_KM, default=plan.get("last_km")
+                ): coerce_optional_int,
                 vol.Optional(
                     CONF_LAST_DATE, default=plan.get("last_date", "")
                 ): str,
@@ -830,11 +834,11 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(CONF_DATE, default=entry.get("date", "")): str,
-                vol.Required(CONF_KM, default=entry.get("km", 0)): int,
+                vol.Required(CONF_KM, default=entry.get("km") or 0): coerce_optional_int,
                 vol.Required(CONF_ACTIONS, default=entry.get("actions", "")): str,
                 vol.Optional(
                     CONF_COST, default=entry.get("cost")
-                ): vol.Coerce(float),
+                ): coerce_optional_float,
                 vol.Optional(
                     CONF_INVOICE_PATH, default=entry.get("invoice_url", "")
                 ): str,
