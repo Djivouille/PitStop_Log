@@ -17,6 +17,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 
 ### P2 — ensuite
 - [ ] Unités préférées (`preferences_units`) : km/miles, L/gal
+- [ ] **Champ coût : saisir les centimes avec un point OU une virgule** (ex. `89.50` / `89,50`) — champ coût de la carte Lovelace (`#ps-m-cost`, `type="number"` refuse la virgule dans la plupart des navigateurs) et champ coût du config flow (`vol.Coerce(float)`) ; normaliser virgule→point avant envoi
 - [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔localelons
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
