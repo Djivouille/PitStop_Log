@@ -1465,8 +1465,13 @@ class PitstopCard extends HTMLElement {
       .then(
         () => {
           if (win)
+            // ?t= anti-cache : le service vient de REG\u00c9N\u00c9RER le PDF, chaque clic
+            // doit ouvrir le fichier frais (pas la copie en cache navigateur).
             win.location =
-              "/local/pitstop_log/exports/" + encodeURIComponent(vehicleId) + ".pdf";
+              "/local/pitstop_log/exports/" +
+              encodeURIComponent(vehicleId) +
+              ".pdf?t=" +
+              Date.now();
         },
         () => {
           if (win) win.close();
