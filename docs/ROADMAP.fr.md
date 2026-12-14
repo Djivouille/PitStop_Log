@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.md"><img src="https://flagcdn.com/w40/gb.png" width="32" alt="English"></a>
 
-Dernière mise à jour : **v0.4.5** (branche `main`)
+Dernière mise à jour : **v0.4.6-beta.6** (branche `main`)
 
 Priorités : **P1** = à faire maintenant · **P2** = ensuite · **P3** = plus tard / idée
 
@@ -19,7 +19,9 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] Unités préférées (`preferences_units`) : km/miles, L/gal
 - [ ] **Coût affiché avec 2 décimales par défaut partout** (web + PDF) : ex. `89,50 €` au lieu de `89 €` — tableau historique de la carte, tableau du PDF, pré-remplissage de l'éditeur
 - [ ] **Champ coût : saisir les centimes avec un point OU une virgule** (ex. `89.50` / `89,50`) — champ coût de la carte Lovelace (`#ps-m-cost`, `type="number"` refuse la virgule dans la plupart des navigateurs) et champ coût du config flow (`vol.Coerce(float)`) ; normaliser virgule→point avant envoi
-- [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔localelons
+- [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔locale
+- [ ] **Page historique du PDF : afficher TOUTES les natures d'entretien** dans la colonne Natures — plus de troncature « … » (retour à la ligne / ligne plus haute au lieu de `_truncate`)
+- [ ] **PDF : trier les entretiens du plus récent au plus ancien** (tableau historique et pages des pièces jointes), au lieu du tri chronologique croissant
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
 
@@ -29,6 +31,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 
 ## ✅ Livré
 - [x] **Export PDF complet du carnet d'entretien** (pratique pour la revente du véhicule) : page de garde (photo + infos configurées), tableau de toutes les entrées, puis pièces jointes page par page (images pleine page, factures PDF fusionnées page par page ; repli en page-lien) — 100% côté serveur en Python pur, sans dépendance, hors-ligne — `pdf_export.py` + service `pitstop_log.export_pdf`, sortie dans `/local/pitstop_log/exports/` (stable `0.4.3`, mergeur renforcé `0.4.4-beta.1`)
+- [x] **Affinages PDF** (`0.4.6-beta.6`) : les photos conservent leur orientation portrait EXIF (orientations 1–8 gérées), et le tableau historique se termine par un **récapitulatif total des coûts + moyenne annuelle** aligné sur la colonne Coût
 - [x] **Rappels à 4 statuts** (`Pas urgent` / `Urgent` / `Très urgent` / `En retard`) avec **seuils personnalisables par véhicule** (étape options « Rappels »), prochaine échéance calculée et affichée sur chaque nature, section triée par échéance réelle, colonnes reste (km) / jours restants (`0.4.2-beta.1` → `0.4.2-beta.6`)
 - [x] **Natures d'entretien modifiables depuis la carte Lovelace** (ajout / modification / suppression) — services `update_maintenance_plan` / `delete_maintenance_plan` (`0.4.1-beta.6`)
 - [x] **Gabarits de natures par type de véhicule** (moto / voiture / camping-car / autre) + galerie générée [docs/plan_templates.md](plan_templates.md) (`0.4.0-beta.5`)

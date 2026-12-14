@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.fr.md"><img src="https://flagcdn.com/w40/fr.png" width="32" alt="Français"></a>
 
-Last updated: **v0.4.5** (branch `main`)
+Last updated: **v0.4.6-beta.6** (branch `main`)
 
 Priorities: **P1** = do now · **P2** = next · **P3** = later / idea
 
@@ -20,6 +20,8 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [ ] **Cost displayed with 2 decimals by default everywhere** (web card + PDF export): e.g. `89.50 €` / `89,50 €` instead of `89 €` — card history table, PDF table, editor prefill
 - [ ] **Cost field: accept point OR comma for cents** (e.g. `89.50` / `89,50`) — Lovelace card cost input (`#ps-m-cost`, `type="number"` rejects commas in most browsers) and config flow cost field (`vol.Coerce(float)`); normalize comma→dot before sending
 - [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
+- [ ] **PDF history page: show ALL maintenance natures** in the Natures column — no more "…" truncation (wrap on several lines / taller row instead of `_truncate`)
+- [ ] **PDF: sort the history from most recent to oldest** (history table and attachment pages), instead of ascending chronological order
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
 
@@ -29,6 +31,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 
 ## ✅ Shipped
 - [x] **Full maintenance logbook PDF export** (handy when selling the vehicle): cover page (photo + configured info), table of all entries, then attachments page by page (full-page images, invoice PDFs merged page by page; link-page fallback) — 100% server-side pure Python, no dependency, offline — `pdf_export.py` + service `pitstop_log.export_pdf`, output in `/local/pitstop_log/exports/` (stable `0.4.3`, hardened merger `0.4.4-beta.1`)
+- [x] **PDF refinements** (`0.4.6-beta.6`): photos keep their EXIF portrait orientation (orientations 1–8 handled), and the history table ends with a **total cost + annual average** summary aligned on the Cost column
 - [x] **Reminder with 4 statuses** (`Not urgent` / `Urgent` / `Very urgent` / `Past due`) with **per-vehicle custom thresholds** (options step « Reminders »), next due computed and shown on each nature, section sorted by real due date, km remaining / days left columns (`0.4.2-beta.1` → `0.4.2-beta.6`)
 - [x] **Maintenance natures editable from the Lovelace card** (add / edit / delete) — services `update_maintenance_plan` / `delete_maintenance_plan` (`0.4.1-beta.6`)
 - [x] **Nature templates per vehicle type** (motorcycle / car / campervan / other) + generated gallery [docs/plan_templates.md](plan_templates.md) (`0.4.0-beta.5`)
