@@ -266,6 +266,99 @@ def op_image(name: str, x: float, y: float, w: float, h: float) -> bytes:
     return b"q %.2f 0 0 %.2f %.2f %.2f cm /%s Do Q" % (w, h, x, y, name.encode())
 
 
+def _jpeg_exif_orientation(data: bytes) -> int:
+    """Lire la balise EXIF Orientation (tag 0x0112) d'un JPEG ; 1 si absente.
+
+    Les photos de téléphone sont souvent stockées en paysage avec une
+    orientation EXIF (6 = pivoter 90°) : sans correction, le PDF les affiche
+    à l'envers (paysage au lieu de portrait).
+    """
+    try:
+        if data[:2] != b"\xff\xd8":
+            return 1
+        i = 2
+        while i + 4 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xD8, 0xD9, 0x01) or 0xD0 <= marker <= 0xD7:
+                i += 2
+                continue
+            if marker == 0xDA:  # SOS : début des données image
+                break
+            seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
+            if marker == 0xE1 and data[i + 4 : i + 10] == b"Exif\x00\x00":
+                return _exif_orientation_tiff(data[i + 10 : i + 2 + seg_len])
+            i += 2 + seg_len
+    except Exception:
+        pass
+    return 1
+
+
+def _exif_orientation_tiff(tiff: bytes) -> int:
+    """Orientation depuis le bloc TIFF d'un segment APP1 Exif."""
+    if len(tiff) < 8:
+        return 1
+    if tiff[:2] == b"II":
+        endian = "little"
+    elif tiff[:2] == b"MM":
+        endian = "big"
+    else:
+        return 1
+    if int.from_bytes(tiff[2:4], endian) != 42:
+        return 1
+    ifd0 = int.from_bytes(tiff[4:8], endian)
+    if ifd0 + 2 > len(tiff):
+        return 1
+    count = int.from_bytes(tiff[ifd0 : ifd0 + 2], endian)
+    for k in range(count):
+        off = ifd0 + 2 + 12 * k
+        if off + 12 > len(tiff):
+            break
+        tag = int.from_bytes(tiff[off : off + 2], endian)
+        typ = int.from_bytes(tiff[off + 2 : off + 4], endian)
+        if tag == 0x0112 and typ == 3:  # Orientation, SHORT
+            return int.from_bytes(tiff[off + 8 : off + 10], endian) or 1
+    return 1
+
+
+def _fit_dims(iw: int, ih: int, orient: int, box_w: float, box_h: float) -> tuple[float, float]:
+    """Dimensions affichées de l'image dans la boîte (EXIF 5-8 = dimensions inversées)."""
+    if orient in (5, 6, 7, 8):
+        scale = min(box_w / ih, box_h / iw)
+        return ih * scale, iw * scale
+    scale = min(box_w / iw, box_h / ih)
+    return iw * scale, ih * scale
+
+
+def op_image_oriented(
+    name: str, px: float, py: float, iw: int, ih: int, orient: int, dw: float, dh: float
+) -> bytes:
+    """Placer une image avec sa matrice cm selon l'orientation EXIF (1-8).
+
+    px, py = coin bas-gauche de la boîte affichée ; dw, dh = dimensions affichées
+    (inversées pour les orientations 5-8).
+    """
+    if orient in (5, 6, 7, 8):
+        a, b, c, d, e, f = {
+            5: (0.0, dh, dw, 0.0, px, py),
+            6: (0.0, -dh, dw, 0.0, px, py + dh),
+            7: (0.0, -dh, -dw, 0.0, px + dw, py + dh),
+            8: (0.0, dh, -dw, 0.0, px + dw, py),
+        }[orient]
+    else:
+        a, b, c, d, e, f = {
+            1: (dw, 0.0, 0.0, dh, px, py),
+            2: (-dw, 0.0, 0.0, dh, px + dw, py),
+            3: (-dw, 0.0, 0.0, -dh, px + dw, py + dh),
+            4: (dw, 0.0, 0.0, -dh, px, py + dh),
+        }[orient]
+    return b"q %.2f %.2f %.2f %.2f %.2f %.2f cm /%s Do Q" % (
+        a, b, c, d, e, f, name.encode(),
+    )
+
+
 def op_footer(page_index: int, total_hint: str, lang: str) -> bytes:
     label = LABELS.get(lang, LABELS["en"])["page"]
     return op_text_centered(28, 8, False, f"{total_hint} — {label} {page_index}")
@@ -666,11 +759,17 @@ def _cover_page(doc: PdfDoc, config_path: str, vehicle: dict, lang: str, page_in
             else:
                 name = None
             if name:
+                orient = (
+                    _jpeg_exif_orientation(photo_data)
+                    if photo_data[:2] == b"\xff\xd8"
+                    else 1
+                )
                 iw, ih = _jpeg_size(photo_data) if photo_data[:2] == b"\xff\xd8" else (w, h)
                 box_w, box_h = 260.0, 260.0
-                scale = min(box_w / iw, box_h / ih)
-                dw, dh = iw * scale, ih * scale
-                ops.append(op_image(name, (PAGE_W - dw) / 2, info_y - dh, dw, dh))
+                dw, dh = _fit_dims(iw, ih, orient, box_w, box_h)
+                ops.append(
+                    op_image_oriented(name, (PAGE_W - dw) / 2, info_y - dh, iw, ih, orient, dw, dh)
+                )
                 info_y -= dh + 24
         except Exception:
             pass
@@ -782,9 +881,11 @@ def _attachment_image_page(doc: PdfDoc, config_path: str, entry: dict, url: str,
     ops.append(op_line(MARGIN, y_title - 20, PAGE_W - MARGIN, y_title - 20, 0.7))
     if data:
         try:
+            orient = 1
             if data[:2] == b"\xff\xd8":
                 name = doc.add_jpeg(data)
                 iw, ih = _jpeg_size(data)
+                orient = _jpeg_exif_orientation(data)
             elif data[:8] == b"\x89PNG\r\n\x1a\n":
                 iw, ih, rgb = _png_to_rgb(data)
                 name = doc.add_rgb(iw, ih, rgb)
@@ -792,9 +893,19 @@ def _attachment_image_page(doc: PdfDoc, config_path: str, entry: dict, url: str,
                 raise ValueError("format image inconnu")
             box_w = CONTENT_W
             box_h = y_title - 30 - (MARGIN + 30)
-            scale = min(box_w / iw, box_h / ih)
-            dw, dh = iw * scale, ih * scale
-            ops.append(op_image(name, (PAGE_W - dw) / 2, MARGIN + 30 + (box_h - dh), dw, dh))
+            dw, dh = _fit_dims(iw, ih, orient, box_w, box_h)
+            ops.append(
+                op_image_oriented(
+                    name,
+                    (PAGE_W - dw) / 2,
+                    MARGIN + 30 + (box_h - dh),
+                    iw,
+                    ih,
+                    orient,
+                    dw,
+                    dh,
+                )
+            )
         except Exception:
             ops.append(op_text(MARGIN, y_title - 40, 10, False, L["annex_hint"] + " " + os.path.basename(url)))
     else:
