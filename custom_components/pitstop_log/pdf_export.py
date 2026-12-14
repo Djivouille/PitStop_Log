@@ -48,6 +48,9 @@ LABELS = {
         "col_actions": "Natures",
         "col_cost": "Coût",
         "col_file": "Fichier",
+        "total_cost": "Total des coûts",
+        "avg_year": "Moyenne annuelle",
+        "per_year": "an",
         "page": "Page",
     },
     "en": {
@@ -70,6 +73,9 @@ LABELS = {
         "col_actions": "Natures",
         "col_cost": "Cost",
         "col_file": "File",
+        "total_cost": "Total cost",
+        "avg_year": "Annual average",
+        "per_year": "yr",
         "page": "Page",
     },
 }
@@ -97,6 +103,18 @@ def _fmt_date(iso: str, lang: str) -> str:
     if lang == "fr":
         return f"{d}/{mo}/{y}"
     return f"{y}-{mo}-{d}"
+
+
+def _fmt_cost(value: Any) -> str:
+    """Coût formaté comme dans le tableau : 2 décimales + € (virgule acceptée)."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        try:
+            v = float(str(value).replace(",", "."))
+        except (TypeError, ValueError):
+            return f"{value} €"
+    return f"{v:.2f} €"
 
 
 def _truncate(text: str, max_chars: int) -> str:
@@ -805,7 +823,58 @@ def _cover_page(doc: PdfDoc, config_path: str, vehicle: dict, lang: str, page_in
     doc.add_page(ops)
 
 
-def _table_pages(doc: PdfDoc, entries: list[dict], lang: str, start_index: int) -> int:
+def _cost_summary(
+    entries: list[dict], vehicle: dict, today: str | None = None
+) -> tuple[float, float | None]:
+    """Total des coûts et moyenne annuelle du carnet.
+
+    La moyenne porte sur la période couverte par le carnet : de la première
+    entrée datée jusqu'à aujourd'hui (repli : date d'achat, puis 1er janvier
+    de l'année-modèle). Période < 30 jours -> moyenne non calculable (None).
+    """
+    total = 0.0
+    dates: list[str] = []
+    for h in entries:
+        c = h.get("cost")
+        if isinstance(c, bool):
+            continue
+        if isinstance(c, (int, float)):
+            total += float(c)
+        elif c not in (None, ""):
+            try:
+                total += float(str(c).replace(",", "."))
+            except ValueError:
+                pass
+        m = re.match(r"^(\d{4}-\d{2}-\d{2})", str(h.get("date") or ""))
+        if m:
+            dates.append(m.group(1))
+    start: str | None = None
+    if dates:
+        start = min(dates)
+    if start is None:
+        m = re.match(r"^(\d{4}-\d{2}-\d{2})", str(vehicle.get("purchase_date") or ""))
+        if m:
+            start = m.group(1)
+    if start is None:
+        try:
+            my = int(vehicle.get("model_year"))
+        except (TypeError, ValueError):
+            my = 0
+        if 1900 <= my <= 9999:
+            start = f"{my}-01-01"
+    avg: float | None = None
+    if start:
+        end = today or date.today().isoformat()
+        try:
+            days = (date.fromisoformat(end) - date.fromisoformat(start)).days
+        except ValueError:
+            days = -1
+        if days >= 30:
+            avg = total / (days / 365.25)
+    return total, avg
+
+
+def _table_pages(doc: PdfDoc, entries: list[dict], vehicle: dict, lang: str, start_index: int) -> int:
     L = LABELS.get(lang, LABELS["en"])
     cols = [
         (L["col_date"], 70),
@@ -834,6 +903,7 @@ def _table_pages(doc: PdfDoc, entries: list[dict], lang: str, start_index: int) 
     y = header()
     if not entries:
         ops.append(op_text(MARGIN, y - 20, 10, False, L["no_entries"]))
+        y -= 24
     for h in entries:
         if y - row_h < bottom:
             ops.append(op_footer(page_index, L["cover_title"], lang))
@@ -850,7 +920,7 @@ def _table_pages(doc: PdfDoc, entries: list[dict], lang: str, start_index: int) 
             _fmt_date(h.get("date") or "", lang),
             f"{h.get('km', ''):,} km".replace(",", " ") if h.get("km") is not None else "",
             _truncate(actions_s, int(220 / 4.6)),
-            (f"{h.get('cost'):.2f} €" if h.get("cost") is not None else ""),
+            (_fmt_cost(h.get("cost")) if h.get("cost") is not None else ""),
             (os.path.basename(str(h.get("invoice_url") or "")).split(".")[-1].upper() if h.get("invoice_url") else ""),
         ]
         for (label, width), val in zip(cols, vals):
@@ -862,6 +932,24 @@ def _table_pages(doc: PdfDoc, entries: list[dict], lang: str, start_index: int) 
             x += width
         y -= row_h
         ops.append(op_line(MARGIN, y + 4, PAGE_W - MARGIN, y + 4, 0.4))
+    # Récapitulatif des coûts : total + moyenne annuelle (1re entrée -> aujourd'hui)
+    total, avg = _cost_summary(entries, vehicle)
+    if y - 48 < bottom:
+        ops.append(op_footer(page_index, L["cover_title"], lang))
+        doc.add_page(ops)
+        page_index += 1
+        ops = []
+        y = header()
+    cost_x = MARGIN + sum(w for _, w in cols[:3])
+    cost_w = cols[3][1]
+    y -= 6
+    ops.append(op_line(MARGIN, y + 6, PAGE_W - MARGIN, y + 6, 1.0))
+    total_s = _fmt_cost(total)
+    avg_s = f"{_fmt_cost(avg)}/{L['per_year']}" if avg is not None else "—"
+    for label, val in ((L["total_cost"], total_s), (L["avg_year"], avg_s)):
+        y -= 16
+        ops.append(op_text(MARGIN, y, 10, True, label + " :"))
+        ops.append(op_text(cost_x + cost_w - 4 - len(val) * 4.5, y, 10, True, val))
     ops.append(op_footer(page_index, L["cover_title"], lang))
     doc.add_page(ops)
     return page_index + 1
@@ -943,7 +1031,7 @@ def build_logbook_pdf(
     )
     page_index = 1
     _cover_page(doc, config_path, vehicle, lang, page_index)
-    page_index = _table_pages(doc, entries, lang, page_index)
+    page_index = _table_pages(doc, entries, vehicle, lang, page_index)
     atts = [h for h in entries if h.get("invoice_url")]
     if not atts:
         ops = [op_text(MARGIN, PAGE_H - MARGIN, 15, True, L["attachments"]),
