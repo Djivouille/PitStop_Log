@@ -468,11 +468,20 @@ class PitstopCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    this._render();
+    // Ne pas re-rendre tant qu'une fen\u00eatre (overlay) est ouverte :
+    // _render() remplace root.innerHTML et fermerait la fen\u00eatre \u00e0 chaque
+    // mise \u00e0 jour d'\u00e9tat HA.
+    if (!this._overlayOpen()) this._render();
     this._loadDeviceName();
     psLoadStrings(this._hass).then((s) => {
-      if (s) this._render();
+      if (s && !this._overlayOpen()) this._render();
     });
+  }
+
+  /** Vrai si une fen\u00eatre modale (overlay) est actuellement ouverte. */
+  _overlayOpen() {
+    const root = this.shadowRoot;
+    return !!(root && root.querySelector(".ps-overlay"));
   }
 
   /** R\u00e9cup\u00e8re le nom de l'appareil (registre HA), mis en cache. */
