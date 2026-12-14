@@ -1821,10 +1821,11 @@ class PitstopCard extends HTMLElement {
       .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 0 16px 8px; }
       .cell { background: var(--secondary-background-color, #f5f5f5); border-radius: 10px; padding: 10px; }
       .cell-km { cursor: pointer; }
-      .cell-km, .cell-tires, .cell-ct { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+      .cell-km, .cell-tires, .cell-ct { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; }
       .cell-km .label, .cell-tires .label, .cell-ct .label { margin: 0; text-transform: none; letter-spacing: 0; }
-      .cell-km .value, .cell-tires .value, .cell-ct .value { margin: 0 0 0 auto; font-size: 15px; font-weight: 600; white-space: nowrap; }
+      .cell-km .value, .cell-tires .value, .cell-ct .value { margin: 0; font-size: 15px; font-weight: 600; white-space: nowrap; }
       .cell-ct .value.overdue { color: var(--error-color, #db4437); }
+      .cell-km .gear-km { position: absolute; top: 8px; right: 10px; float: none; }
       .src-badge { font-size: 10px; font-weight: 600; color: var(--secondary-text-color, #727272); border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
       .label { font-size: 11px; color: var(--secondary-text-color, #727272); text-transform: uppercase; letter-spacing: 0.5px; }
       .value { font-size: 20px; font-weight: 500; margin-top: 2px; }
