@@ -635,7 +635,7 @@ async def async_setup_entry(
                 "registration": entry.data.get(CONF_REGISTRATION, ""),
                 "tire_pressure_front": entry.data.get(CONF_TIRE_PRESSURE_FRONT),
                 "tire_pressure_rear": entry.data.get(CONF_TIRE_PRESSURE_REAR),
-                "odometer": entry.data.get(CONF_ODOMETER, 0),
+                "odometer": entry.data.get(CONF_ODOMETER) or 0,
                 "photo": entry.data.get("photo", ""),
                 "brand_logo": brand_logo(entry.data.get(CONF_BRAND, "")),
             },

@@ -94,12 +94,12 @@ def vehicle_details_schema(current_photo: str | None = None) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_VEHICLE_NAME): str,
-            vol.Optional(CONF_MODEL_YEAR): vol.Any(None, vol.Coerce(int)),
+            vol.Optional(CONF_MODEL_YEAR): coerce_optional_int,
             vol.Optional(CONF_PURCHASE_DATE): str,
             vol.Optional(CONF_REGISTRATION): str,
             vol.Optional(CONF_TIRE_PRESSURE_FRONT): coerce_tire_pressure,
             vol.Optional(CONF_TIRE_PRESSURE_REAR): coerce_tire_pressure,
-            vol.Required(CONF_ODOMETER, default=0): int,
+            vol.Required(CONF_ODOMETER, default=0): coerce_optional_int,
             vol.Optional(CONF_PHOTO): FileSelector(
                 FileSelectorConfig(accept="image/*")
             ),
@@ -461,12 +461,13 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             options = dict(self.config_entry.options)
             for key in REMINDER_DEFAULTS:
-                options[key] = user_input.get(key, REMINDER_DEFAULTS[key])
+                value = user_input.get(key)
+                options[key] = value if value is not None else REMINDER_DEFAULTS[key]
             return self.async_create_entry(title="", data=options)
         defaults = {**REMINDER_DEFAULTS, **dict(self.config_entry.options)}
         schema = vol.Schema(
             {
-                vol.Optional(key, default=defaults[key]): int
+                vol.Optional(key, default=defaults[key]): coerce_optional_int
                 for key in REMINDER_DEFAULTS
             }
         )
@@ -582,7 +583,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                         "registration": user_input.get(CONF_REGISTRATION, ""),
                         "tire_pressure_front": user_input.get(CONF_TIRE_PRESSURE_FRONT) or None,
                         "tire_pressure_rear": user_input.get(CONF_TIRE_PRESSURE_REAR) or None,
-                        "odometer": user_input.get(CONF_ODOMETER, 0),
+                        "odometer": user_input.get(CONF_ODOMETER) or 0,
                         "photo": photo_url,
                         "brand_logo": brand_logo(self._vehicle_brand),
                     },
@@ -610,7 +611,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 ): str,
                 vol.Optional(
                     CONF_MODEL_YEAR, default=defaults.get(CONF_MODEL_YEAR)
-                ): vol.Any(None, vol.Coerce(int)),
+                ): coerce_optional_int,
                 vol.Optional(
                     CONF_PURCHASE_DATE, default=defaults.get(CONF_PURCHASE_DATE, "")
                 ): str,
@@ -628,7 +629,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 ): coerce_tire_pressure,
                 vol.Required(
                     CONF_ODOMETER, default=defaults.get(CONF_ODOMETER) or 0
-                ): int,
+                ): coerce_optional_int,
                 vol.Optional(CONF_PHOTO): FileSelector(
                     FileSelectorConfig(accept="image/*")
                 ),
