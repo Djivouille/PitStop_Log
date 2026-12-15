@@ -17,7 +17,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 
 ### P2 — next
 - [ ] Preferred units (`preferences_units`): km/miles, L/gallons
-- [ ] **Cost displayed with 2 decimals by default everywhere**: PDF export done (`89,50 €` FR / `89.50 €` EN — history table + total/annual average, PR #89); remaining: Lovelace card history table + editor prefill
+- [x] **Cost displayed with 2 decimals by default everywhere**: PDF export (`89,50 €` FR / `89.50 €` EN — history table + total/annual average, PR #89) and Lovelace card — both history tables + print fallback via `psFmtCost()` (2 decimals, comma FR / dot EN), editor prefill with 2 decimals (PR #92)
 - [ ] **Cost field: accept point OR comma for cents** (e.g. `89.50` / `89,50`) — Lovelace card cost input (`#ps-m-cost`, `type="number"` rejects commas in most browsers) and config flow cost field (`vol.Coerce(float)`); normalize comma→dot before sending
 - [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
 - [x] **PDF history page: ALL maintenance natures shown** in the Natures column — word wrap on several lines, variable row height, no more "…" truncation (PR #84)

@@ -285,6 +285,15 @@ function psT(key) {
   return (PS_STRINGS && PS_STRINGS[key]) || PS_DEFAULT_STRINGS[key] || key;
 }
 
+/** Formate un cout : toujours 2 decimales (FR virgule, EN point) + euro. */
+function psFmtCost(v) {
+  if (v == null || v === "") return "";
+  const n = Number(v);
+  if (isNaN(n)) return String(v) + " \u20ac";
+  const s = n.toFixed(2);
+  return (PS_LANG === "fr" ? s.replace(".", ",") : s) + " \u20ac";
+}
+
 /** Slug identique au slugify Python/HA (NFKD + ASCII, non-alnum -> "_"). */
 function psSlug(name) {
   return String(name || "")
@@ -994,7 +1003,7 @@ class PitstopCard extends HTMLElement {
           <td>${psDateFmt(h.date)}</td>
           <td class="num">${h.km != null ? Number(h.km).toLocaleString() + " km" : ""}</td>
           <td>${this._fmtActions(h.actions)}</td>
-          <td class="num">${h.cost != null ? Number(h.cost).toLocaleString() + " \u20ac" : ""}</td>
+          <td class="num">${psFmtCost(h.cost)}</td>
           <td class="num">${h.invoice_url ? `<a class="inv" href="${h.invoice_url}" target="_blank" title="Facture">\ud83d\udcc4</a>` : ""}</td>
         </tr>`
       )
@@ -1224,7 +1233,7 @@ class PitstopCard extends HTMLElement {
           <td>${psDateFmt(h.date)}</td>
           <td class="num">${h.km != null ? Number(h.km).toLocaleString() + " km" : ""}</td>
           <td>${this._fmtActions(h.actions)}</td>
-          <td class="num">${h.cost != null ? Number(h.cost).toLocaleString() + " \u20ac" : ""}</td>
+          <td class="num">${psFmtCost(h.cost)}</td>
           <td class="num">
             ${h.invoice_url ? `<a class="inv" href="${h.invoice_url}" target="_blank" title="Facture">\ud83d\udcc4</a>` : ""}
             <span class="icon-btn edit" data-index="${i}" title="${psT("edit")}">\u270e</span>
@@ -1330,7 +1339,7 @@ class PitstopCard extends HTMLElement {
         ${index == null && plans.length ? `<div class="hint" id="ps-m-plans-hint"></div>` : ""}
         <div class="field">
           <label for="ps-m-cost">${psT("cost_optional")}</label>
-          <input id="ps-m-cost" class="ps-input" type="number" min="0" step="0.01" value="${entry.cost != null ? entry.cost : ""}" />
+          <input id="ps-m-cost" class="ps-input" type="number" min="0" step="0.01" value="${entry.cost != null && !isNaN(Number(entry.cost)) ? Number(entry.cost).toFixed(2) : ""}" />
         </div>
         <div class="field">
           <label for="ps-m-invoice">${psT("invoice_optional")}</label>
@@ -1520,7 +1529,7 @@ class PitstopCard extends HTMLElement {
           "<tr><td>" + psDateFmt(h.date) + "</td><td class=\"num\">" +
           (h.km != null ? Number(h.km).toLocaleString() + " km" : "") +
           "</td><td>" + esc(fmtActions(h)) + "</td><td class=\"num\">" +
-          (h.cost != null ? Number(h.cost).toLocaleString() + " \u20ac" : "") +
+          psFmtCost(h.cost) +
           "</td><td>" + (h.invoice_url ? esc(psT("pdf_invoice")) : "") + "</td></tr>"
       )
       .join("");

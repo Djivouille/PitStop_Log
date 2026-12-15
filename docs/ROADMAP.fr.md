@@ -17,7 +17,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 
 ### P2 — ensuite
 - [ ] Unités préférées (`preferences_units`) : km/miles, L/gal
-- [ ] **Coût affiché avec 2 décimales par défaut partout** : partie PDF faite (`89,50 €` en FR / `89.50 €` en EN — tableau + récap total/moyenne, PR #89) ; reste : tableau historique de la carte + pré-remplissage de l'éditeur
+- [x] **Coût affiché avec 2 décimales par défaut partout** : export PDF (`89,50 €` en FR / `89.50 €` en EN — tableau + récap total/moyenne, PR #89) et carte Lovelace — les 2 tableaux d'historique + repli impression via `psFmtCost()` (2 décimales, virgule FR / point EN), pré-remplissage de l'éditeur avec 2 décimales (PR #92)
 - [ ] **Champ coût : saisir les centimes avec un point OU une virgule** (ex. `89.50` / `89,50`) — champ coût de la carte Lovelace (`#ps-m-cost`, `type="number"` refuse la virgule dans la plupart des navigateurs) et champ coût du config flow (`vol.Coerce(float)`) ; normaliser virgule→point avant envoi
 - [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔locale
 - [x] **Page historique du PDF : TOUTES les natures d'entretien affichées** — retour à la ligne sur plusieurs lignes, hauteur de ligne variable, plus de troncature « … » (PR #84)
