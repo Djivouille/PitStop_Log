@@ -462,6 +462,13 @@ function psDateParse(str) {
   return y + "-" + pad(mo) + "-" + pad(d);
 }
 
+/** Valeur d'un champ date : input type=date -> ISO natif ; repli champ texte (format locale) -> psDateParse. */
+function psDateInputValue(el) {
+  const v = String((el && el.value) || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  return psDateParse(v);
+}
+
 class PitstopCard extends HTMLElement {
   constructor() {
     super();
@@ -668,7 +675,7 @@ class PitstopCard extends HTMLElement {
         <div class="editor-sub">${this._deviceOrVehicle()}</div>
         <div class="field">
           <label for="ps-date">${psT("reading_date")}</label>
-          <input id="ps-date" class="ps-input" type="text" inputmode="numeric" maxlength="10" placeholder="${psDatePlaceholder()}" value="${psDateFmt(today)}" />
+          <input id="ps-date" class="ps-input" type="date" placeholder="${psDatePlaceholder()}" value="${today}" />
         </div>
         <div class="field">
           <label for="ps-km">${psT("km_field")}</label>
@@ -706,7 +713,7 @@ class PitstopCard extends HTMLElement {
     overlay.querySelectorAll(".icon-btn.edit").forEach((btn) =>
       btn.addEventListener("click", () => {
         this._odo_edit_date = btn.dataset.date;
-        overlay.querySelector("#ps-date").value = psDateFmt(btn.dataset.date);
+        overlay.querySelector("#ps-date").value = btn.dataset.date;
         overlay.querySelector("#ps-km").value = btn.dataset.km;
       })
     );
@@ -729,7 +736,7 @@ class PitstopCard extends HTMLElement {
 
   /** Valide la saisie d'un nouveau kilom\u00e9trage et appelle le service. */
   _saveOdometer(vehicleId, overlay) {
-    const dateValue = psDateParse(overlay.querySelector("#ps-date").value);
+    const dateValue = psDateInputValue(overlay.querySelector("#ps-date"));
     const kmValue = parseFloat(overlay.querySelector("#ps-km").value);
     const errorBox = overlay.querySelector("#ps-error");
     errorBox.textContent = "";
@@ -857,7 +864,7 @@ class PitstopCard extends HTMLElement {
           </div>
           <div class="field">
             <label for="ps-pdate">${psT("purchase_date")}</label>
-            <input id="ps-pdate" class="ps-input" type="text" inputmode="numeric" maxlength="10" placeholder="${psDatePlaceholder()}" value="${psDateFmt(attrs.purchase_date || "")}" />
+            <input id="ps-pdate" class="ps-input" type="date" placeholder="${psDatePlaceholder()}" value="${attrs.purchase_date || ""}" />
           </div>
           <div class="field">
             <label for="ps-tpf">${psT("tire_pressure_front")}</label>
@@ -913,10 +920,11 @@ class PitstopCard extends HTMLElement {
     }
 
     const reg = root.querySelector("#ps-reg").value.trim();
-    const pdateRaw = root.querySelector("#ps-pdate").value.trim();
+    const pdateEl = root.querySelector("#ps-pdate");
+    const pdateRaw = pdateEl.value.trim();
     let pdate = null;
     if (pdateRaw) {
-      pdate = psDateParse(pdateRaw);
+      pdate = psDateInputValue(pdateEl);
       if (!pdate) {
         button.disabled = false;
         errorBox.textContent = psT("err_date");
@@ -1329,7 +1337,7 @@ class PitstopCard extends HTMLElement {
         <div class="editor-sub">${this._deviceOrVehicle()}</div>
         <div class="field">
           <label for="ps-m-date">${psT("date")}</label>
-          <input id="ps-m-date" class="ps-input" type="text" inputmode="numeric" maxlength="10" placeholder="${psDatePlaceholder()}" value="${psDateFmt(entry.date || today)}" />
+          <input id="ps-m-date" class="ps-input" type="date" placeholder="${psDatePlaceholder()}" value="${entry.date || today}" />
         </div>
         <div class="field">
           <label for="ps-m-km">${psT("km")}</label>
@@ -1398,7 +1406,7 @@ class PitstopCard extends HTMLElement {
     const errorBox = overlay.querySelector("#ps-m-error");
     const button = overlay.querySelector("#ps-m-save");
     errorBox.textContent = "";
-    const date = psDateParse(overlay.querySelector("#ps-m-date").value);
+    const date = psDateInputValue(overlay.querySelector("#ps-m-date"));
     const km = parseInt(overlay.querySelector("#ps-m-km").value, 10);
     if (!date || isNaN(km) || km < 0) {
       errorBox.textContent = psT("err_date_km");
