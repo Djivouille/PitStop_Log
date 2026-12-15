@@ -44,6 +44,7 @@ from .const import (
     CONF_PURCHASE_DATE,
     CONF_TEMPLATE_PLANS,
     CONF_REGISTRATION,
+    coerce_optional_float,
     coerce_tire_pressure,
     CONF_TIRE_PRESSURE_FRONT,
     CONF_TIRE_PRESSURE_REAR,
@@ -272,7 +273,7 @@ HISTORY_SCHEMA = vol.Schema(
         vol.Required(CONF_DATE): str,
         vol.Required(CONF_KM): int,
         vol.Required(CONF_ACTIONS): str,
-        vol.Optional(CONF_COST): vol.Any(None, vol.Coerce(float)),
+        vol.Optional(CONF_COST): vol.Any(None, text_selector()),
         vol.Optional(CONF_INVOICE_PATH): str,
         vol.Optional("delete"): bool,
     }
@@ -304,6 +305,33 @@ def _validate_pressure(value: Any) -> str | None:
     if not 0 < pressure <= 10:
         return "invalid_pressure"
     return None
+
+
+def _validate_cost(value: Any) -> str | None:
+    """Valider un coût (€) : code d'erreur ou None.
+
+    Accepte la virgule comme séparateur de décimales (« 10,50 »).
+    """
+    if value is None or value == "":
+        return None
+    try:
+        cost = float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return "invalid_cost"
+    if cost < 0:
+        return "invalid_cost"
+    return None
+
+
+def _fmt_cost_input(value: Any, lang: str) -> str:
+    """Valeur par défaut du champ coût : 2 décimales, séparateur localisé."""
+    if value is None or value == "":
+        return ""
+    try:
+        s = f"{float(value):.2f}"
+    except (TypeError, ValueError):
+        return str(value)
+    return s.replace(".", ",") if lang == "fr" else s
 
 
 class PitStopLogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -838,6 +866,9 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
             error = _validate_date(user_input.get(CONF_DATE))
             if error:
                 errors[CONF_DATE] = error
+            error = _validate_cost(user_input.get(CONF_COST))
+            if error:
+                errors[CONF_COST] = error
             if not errors:
                 if user_input.get("delete"):
                     coordinator.delete_history_entry(self._vehicle_id, index)
@@ -850,7 +881,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                             "date": user_input[CONF_DATE],
                             "km": user_input[CONF_KM],
                             "actions": user_input[CONF_ACTIONS],
-                            "cost": user_input.get(CONF_COST),
+                            "cost": coerce_optional_float(user_input.get(CONF_COST)),
                             "invoice_url": user_input.get(CONF_INVOICE_PATH),
                             "created_at": entry.get("created_at"),
                         },
@@ -864,8 +895,12 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_KM, default=entry.get("km") or 0): int,
                 vol.Required(CONF_ACTIONS, default=entry.get("actions", "")): str,
                 vol.Optional(
-                    CONF_COST, default=entry.get("cost")
-                ): vol.Any(None, vol.Coerce(float)),
+                    CONF_COST,
+                    default=_fmt_cost_input(
+                        entry.get("cost"),
+                        getattr(self.hass.config, "language", "en") or "en",
+                    ),
+                ): vol.Any(None, text_selector()),
                 vol.Optional(
                     CONF_INVOICE_PATH, default=entry.get("invoice_url", "")
                 ): str,

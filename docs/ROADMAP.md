@@ -18,7 +18,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 ### P2 — next
 - [ ] Preferred units (`preferences_units`): km/miles, L/gallons
 - [x] **Cost displayed with 2 decimals by default everywhere**: PDF export (`89,50 €` FR / `89.50 €` EN — history table + total/annual average, PR #89) and Lovelace card — both history tables + print fallback via `psFmtCost()` (2 decimals, comma FR / dot EN), editor prefill with 2 decimals (PR #92)
-- [ ] **Cost field: accept point OR comma for cents** (e.g. `89.50` / `89,50`) — Lovelace card cost input (`#ps-m-cost`, `type="number"` rejects commas in most browsers) and config flow cost field (`vol.Coerce(float)`); normalize comma→dot before sending
+- [x] **Cost field: accept point OR comma for cents** (e.g. `89.50` / `89,50`) — Lovelace card cost input switched to `type="text" inputmode="decimal"` (comma normalized to dot on save, invalid/negative rejected with an error message, locale placeholder `0,00`/`0.00`, prefill with 2 decimals), config flow history cost field via `text_selector` + handler coercion (`coerce_optional_float`) with `invalid_cost` error, service schemas too; selectors in `services.yaml` switched to `text` (PR #93)
 - [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
 - [x] **PDF history page: ALL maintenance natures shown** in the Natures column — word wrap on several lines, variable row height, no more "…" truncation (PR #84)
 - [x] **PDF: history sorted from most recent to oldest** — history table and attachment pages in the same order, entries without date last (PR #85)

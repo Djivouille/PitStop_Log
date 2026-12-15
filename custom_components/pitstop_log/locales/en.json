@@ -72,6 +72,7 @@
   "ct_hint": "Last MOT + 2 yrs (car) / 3 yrs (motorcycle), collector vehicle 5 yrs ; first MOT before the 4th/5th year of registration ; exempt before 1960",
   "ct_exempt": "Exempt (before 1960)",
   "err_pressure": "Invalid pressure (0 < p ≤ 10 bar).",
+  "err_cost": "Invalid cost (e.g. 10.50 or 10,50).",
   "err_model": "Enter a model.",
   "editor_title": "PitStop Log: select the vehicle",
   "title_optional": "Displayed title (optional)",

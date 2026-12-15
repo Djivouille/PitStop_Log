@@ -113,7 +113,8 @@
       "invalid_date": "Date invalide, format attendu : AAAA-MM-JJ.",
       "interval_required": "Un intervalle en km ou en mois doit être défini.",
       "name_required": "Le nom de la nature ne peut pas être vide.",
-      "invalid_pressure": "Pression invalide : entre 0 et 10 bar (exclus)"
+      "invalid_pressure": "Pression invalide : entre 0 et 10 bar (exclus)",
+      "invalid_cost": "Coût invalide : nombre positif attendu (ex. 10,50 ou 10.50)."
     },
     "abort": {
       "already_configured": "Ce véhicule est déjà configuré."
@@ -252,7 +253,8 @@
     "error": {
       "invalid_date": "Date invalide, format attendu : AAAA-MM-JJ.",
       "interval_required": "Un intervalle en km ou en mois doit être défini.",
-      "invalid_pressure": "Pression invalide : entre 0 et 10 bar (exclus)"
+      "invalid_pressure": "Pression invalide : entre 0 et 10 bar (exclus)",
+      "invalid_cost": "Coût invalide : nombre positif attendu (ex. 10,50 ou 10.50)."
     }
   },
   "entity": {
@@ -417,7 +419,7 @@
         },
         "cost": {
           "name": "Coût",
-          "description": "Coût de l'intervention (optionnel)."
+          "description": "Coût de l'intervention (optionnel) — point ou virgule acceptés (ex. 10,50 / 10.50)."
         },
         "invoice_path": {
           "name": "Chemin de la facture",
@@ -529,7 +531,7 @@
         },
         "cost": {
           "name": "Coût",
-          "description": "Coût de l'entretien. Optionnel."
+          "description": "Coût de l'entretien (optionnel) — point ou virgule acceptés (ex. 10,50 / 10.50)."
         },
         "invoice_base64": {
           "name": "Facture (base64)",

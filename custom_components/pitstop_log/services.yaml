@@ -210,14 +210,11 @@ add_maintenance_done:
           multiline: true
     cost:
       name: Coût
-      description: Coût de l'intervention (optionnel).
+      description: Coût de l'intervention (optionnel) — point ou virgule acceptés (ex. 89,50 / 89.50).
       required: false
-      example: 89.5
+      example: "89.50"
       selector:
-        number:
-          min: 0
-          max: 100000
-          step: 0.01
+        text:
     invoice_path:
       name: Chemin de la facture
       description: >-
@@ -430,15 +427,11 @@ update_maintenance:
         text:
     cost:
       name: Coût
-      description: Coût de l'entretien. Optionnel.
+      description: Coût de l'entretien (optionnel) — point ou virgule acceptés (ex. 89,50 / 89.50).
       required: false
-      example: 89.5
+      example: "89.50"
       selector:
-        number:
-          min: 0
-          max: 100000
-          step: 0.01
-          unit_of_measurement: "€"
+        text:
     invoice_base64:
       name: Facture (base64)
       description: Photo ou PDF de la facture encodé en base64. Optionnel.

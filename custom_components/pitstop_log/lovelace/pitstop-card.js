@@ -217,6 +217,7 @@ const PS_DEFAULT_STRINGS = {
   "ct_hint": "Dernier CT + 2 ans (voiture) / 3 ans (moto), collection 5 ans ; 1er CT avant la 4e/5e ann\u00e9e de mise en circulation ; exon\u00e9r\u00e9 avant 1960",
   "ct_exempt": "Exon\u00e9r\u00e9 (avant 1960)",
   "err_pressure": "Pression invalide (0 < p \u2264 10 bar).",
+  "err_cost": "Co\u00fbt invalide (ex. 10,50 ou 10.50).",
   "err_model": "Saisissez un mod\u00e8le.",
   "editor_title": "PitStop Log : s\u00e9lection du v\u00e9hicule",
   "title_optional": "Titre affich\u00e9 (optionnel)",
@@ -285,13 +286,19 @@ function psT(key) {
   return (PS_STRINGS && PS_STRINGS[key]) || PS_DEFAULT_STRINGS[key] || key;
 }
 
-/** Formate un cout : toujours 2 decimales (FR virgule, EN point) + euro. */
-function psFmtCost(v) {
+/** Partie nombre d'un cout : toujours 2 decimales (FR virgule, EN point). */
+function psFmtCostNum(v) {
   if (v == null || v === "") return "";
   const n = Number(v);
-  if (isNaN(n)) return String(v) + " \u20ac";
+  if (isNaN(n)) return String(v);
   const s = n.toFixed(2);
-  return (PS_LANG === "fr" ? s.replace(".", ",") : s) + " \u20ac";
+  return PS_LANG === "fr" ? s.replace(".", ",") : s;
+}
+
+/** Formate un cout : toujours 2 decimales (FR virgule, EN point) + euro. */
+function psFmtCost(v) {
+  const s = psFmtCostNum(v);
+  return s === "" ? "" : s + " \u20ac";
 }
 
 /** Slug identique au slugify Python/HA (NFKD + ASCII, non-alnum -> "_"). */
@@ -1339,7 +1346,7 @@ class PitstopCard extends HTMLElement {
         ${index == null && plans.length ? `<div class="hint" id="ps-m-plans-hint"></div>` : ""}
         <div class="field">
           <label for="ps-m-cost">${psT("cost_optional")}</label>
-          <input id="ps-m-cost" class="ps-input" type="number" min="0" step="0.01" value="${entry.cost != null && !isNaN(Number(entry.cost)) ? Number(entry.cost).toFixed(2) : ""}" />
+          <input id="ps-m-cost" class="ps-input" type="text" inputmode="decimal" placeholder="${PS_LANG === "fr" ? "0,00" : "0.00"}" value="${psFmtCostNum(entry.cost)}" />
         </div>
         <div class="field">
           <label for="ps-m-invoice">${psT("invoice_optional")}</label>
@@ -1411,6 +1418,14 @@ class PitstopCard extends HTMLElement {
       return;
     }
     const costVal = overlay.querySelector("#ps-m-cost").value;
+    let costNum = null;
+    if (String(costVal).trim() !== "") {
+      costNum = parseFloat(String(costVal).trim().replace(/,/g, "."));
+      if (isNaN(costNum) || costNum < 0) {
+        errorBox.textContent = psT("err_cost");
+        return;
+      }
+    }
     const invoiceInput = overlay.querySelector("#ps-m-invoice");
     button.disabled = true;
 
@@ -1430,7 +1445,7 @@ class PitstopCard extends HTMLElement {
       km: km,
       actions: actions,
     };
-    if (costVal !== "") data.cost = parseFloat(costVal);
+    if (costNum != null) data.cost = costNum;
     if (invoiceBase64) data.invoice_base64 = invoiceBase64;
     if (index != null) {
       data.index = index;

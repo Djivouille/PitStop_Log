@@ -113,7 +113,8 @@
       "invalid_date": "Invalid date, expected format: YYYY-MM-DD.",
       "interval_required": "An interval in km or months must be set.",
       "name_required": "The nature name cannot be empty.",
-      "invalid_pressure": "Invalid pressure: between 0 and 10 bar (exclusive)"
+      "invalid_pressure": "Invalid pressure: between 0 and 10 bar (exclusive)",
+      "invalid_cost": "Invalid cost: positive number expected (e.g. 10.50 or 10,50)."
     },
     "abort": {
       "already_configured": "This vehicle is already configured."
@@ -252,7 +253,8 @@
     "error": {
       "invalid_date": "Invalid date, expected format: YYYY-MM-DD.",
       "interval_required": "An interval in km or months must be defined.",
-      "invalid_pressure": "Invalid pressure: between 0 and 10 bar (exclusive)"
+      "invalid_pressure": "Invalid pressure: between 0 and 10 bar (exclusive)",
+      "invalid_cost": "Invalid cost: positive number expected (e.g. 10.50 or 10,50)."
     }
   },
   "entity": {
@@ -417,7 +419,7 @@
         },
         "cost": {
           "name": "Cost",
-          "description": "Cost of the maintenance (optional)."
+          "description": "Cost of the maintenance (optional) — point or comma accepted (e.g. 10.50 / 10,50)."
         },
         "invoice_path": {
           "name": "Invoice (URL)",
@@ -529,7 +531,7 @@
         },
         "cost": {
           "name": "Cost",
-          "description": "Cost of the maintenance (optional)."
+          "description": "Cost of the maintenance (optional) — point or comma accepted (e.g. 10.50 / 10,50)."
         },
         "invoice_base64": {
           "name": "Invoice (base64)",
