@@ -22,7 +22,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
 - [x] **PDF history page: ALL maintenance natures shown** in the Natures column — word wrap on several lines, variable row height, no more "…" truncation (PR #84)
 - [x] **PDF: history sorted from most recent to oldest** — history table and attachment pages in the same order, entries without date last (PR #85)
-- [ ] **Brand logo on the PDF cover page** (1st page): render the brand SVG from `brands/` (vehicle `brand_logo` field) next to « brand · model » — the SVG has to be converted for the dependency-free pure-Python PDF writer (no new dependency)
+- [x] **Brand logo on the PDF cover page** (1st page, top-right, 36 pt): the brand SVG from `brands/` is converted to PDF vector paths by a dependency-free pure-Python SVG subset converter in `pdf_export.py` (paths M/L/H/V/C/S/Q/T/A/Z, transforms, fill/stroke/fill-rule) — all 62 brand logos verified (PR #87)
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
 

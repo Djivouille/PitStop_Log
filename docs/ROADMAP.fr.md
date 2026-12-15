@@ -22,7 +22,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔locale
 - [x] **Page historique du PDF : TOUTES les natures d'entretien affichées** — retour à la ligne sur plusieurs lignes, hauteur de ligne variable, plus de troncature « … » (PR #84)
 - [x] **PDF : tri du plus récent au plus ancien** — tableau historique et pages des pièces jointes dans le même ordre, entrées sans date en dernier (PR #85)
-- [ ] **Logo de la marque sur la page de garde du PDF** (1re page) : afficher le SVG de `brands/` (champ `brand_logo` du véhicule) à côté de « marque · modèle » — à convertir pour le writer PDF 100% Python pur (pas de nouvelle dépendance)
+- [x] **Logo de la marque sur la page de garde du PDF** (1re page, en haut à droite, 36 pt) : le SVG de `brands/` est converti en chemins vectoriels PDF par un mini-convertisseur SVG 100% Python pur dans `pdf_export.py` (paths M/L/H/V/C/S/Q/T/A/Z, transforms, fill/stroke/fill-rule) — les 62 logos de marques vérifiés (PR #87)
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
 
