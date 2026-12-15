@@ -1065,8 +1065,10 @@ def build_logbook_pdf(
     """Construire le PDF complet du carnet. Retourne les octets du PDF."""
     L = LABELS.get(lang, LABELS["en"])
     doc = PdfDoc()
+    # Tri du PLUS RÉCENT au plus ancien (page 2 + pièces jointes, même ordre) ;
+    # les entrées sans date passent en dernier
     entries = sorted(
-        history, key=lambda h: str(h.get("date") or "")
+        history, key=lambda h: str(h.get("date") or ""), reverse=True
     )
     page_index = 1
     _cover_page(doc, config_path, vehicle, lang, page_index)
