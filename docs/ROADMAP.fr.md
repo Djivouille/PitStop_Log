@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.md"><img src="https://flagcdn.com/w40/gb.png" width="32" alt="English"></a>
 
-Dernière mise à jour : **v0.4.6-beta.6** (branche `main`)
+Dernière mise à jour : **v0.4.6-beta.8** (branche `main`)
 
 Priorités : **P1** = à faire maintenant · **P2** = ensuite · **P3** = plus tard / idée
 
@@ -22,6 +22,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔locale
 - [ ] **Page historique du PDF : afficher TOUTES les natures d'entretien** dans la colonne Natures — plus de troncature « … » (retour à la ligne / ligne plus haute au lieu de `_truncate`)
 - [ ] **PDF : trier les entretiens du plus récent au plus ancien** (tableau historique et pages des pièces jointes), au lieu du tri chronologique croissant
+- [ ] **Logo de la marque sur la page de garde du PDF** (1re page) : afficher le SVG de `brands/` (champ `brand_logo` du véhicule) à côté de « marque · modèle » — à convertir pour le writer PDF 100% Python pur (pas de nouvelle dépendance)
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
 

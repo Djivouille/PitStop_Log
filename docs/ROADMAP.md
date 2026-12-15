@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.fr.md"><img src="https://flagcdn.com/w40/fr.png" width="32" alt="Français"></a>
 
-Last updated: **v0.4.6-beta.6** (branch `main`)
+Last updated: **v0.4.6-beta.8** (branch `main`)
 
 Priorities: **P1** = do now · **P2** = next · **P3** = later / idea
 
@@ -22,6 +22,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
 - [ ] **PDF history page: show ALL maintenance natures** in the Natures column — no more "…" truncation (wrap on several lines / taller row instead of `_truncate`)
 - [ ] **PDF: sort the history from most recent to oldest** (history table and attachment pages), instead of ascending chronological order
+- [ ] **Brand logo on the PDF cover page** (1st page): render the brand SVG from `brands/` (vehicle `brand_logo` field) next to « brand · model » — the SVG has to be converted for the dependency-free pure-Python PDF writer (no new dependency)
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
 
