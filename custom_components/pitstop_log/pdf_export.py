@@ -123,6 +123,34 @@ def _truncate(text: str, max_chars: int) -> str:
     return text[: max(0, max_chars - 1)] + "…"
 
 
+def _wrap_text(text: str, max_chars: int) -> list[str]:
+    """Découper un texte en lignes de max_chars caractères (mots entiers).
+
+    Un mot plus long que max_chars est découpé en dur. Retourne toujours
+    au moins une ligne.
+    """
+    if not text:
+        return [""]
+    lines: list[str] = []
+    cur = ""
+    for word in text.split(" "):
+        while len(word) > max_chars:
+            if cur:
+                lines.append(cur)
+                cur = ""
+            lines.append(word[:max_chars])
+            word = word[max_chars:]
+        candidate = word if not cur else cur + " " + word
+        if len(candidate) <= max_chars or not cur:
+            cur = candidate
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
 # ---------------------------------------------------------------------------
 # Mini writer PDF
 # ---------------------------------------------------------------------------
@@ -904,33 +932,44 @@ def _table_pages(doc: PdfDoc, entries: list[dict], vehicle: dict, lang: str, sta
     if not entries:
         ops.append(op_text(MARGIN, y - 20, 10, False, L["no_entries"]))
         y -= 24
+    actions_x = MARGIN + sum(w for _, w in cols[:2]) + 3
+    actions_max_chars = int((cols[2][1] - 6) / 4.6)  # ~46 cars à 9 pt
+    line_h = 11.0
     for h in entries:
-        if y - row_h < bottom:
+        actions = h.get("actions") or []
+        if not isinstance(actions, list):
+            actions = [actions]
+        actions_s = " + ".join(str(a) for a in actions)
+        # Toutes les natures sont affichées : retour à la ligne si besoin (plus de « … »)
+        action_lines = _wrap_text(actions_s, actions_max_chars)
+        needed = max(row_h, len(action_lines) * line_h + 7.0)
+        if y - needed < bottom:
             ops.append(op_footer(page_index, L["cover_title"], lang))
             doc.add_page(ops)
             page_index += 1
             ops = []
             y = header()
-        actions = h.get("actions") or []
-        if not isinstance(actions, list):
-            actions = [actions]
-        actions_s = " + ".join(str(a) for a in actions)
         x = MARGIN
         vals = [
             _fmt_date(h.get("date") or "", lang),
             f"{h.get('km', ''):,} km".replace(",", " ") if h.get("km") is not None else "",
-            _truncate(actions_s, int(220 / 4.6)),
+            None,  # colonne Natures dessinée ligne par ligne ci-dessous
             (_fmt_cost(h.get("cost")) if h.get("cost") is not None else ""),
             (os.path.basename(str(h.get("invoice_url") or "")).split(".")[-1].upper() if h.get("invoice_url") else ""),
         ]
         for (label, width), val in zip(cols, vals):
+            if val is None:
+                x += width
+                continue
             if label == L["col_km"] or label == L["col_cost"]:
                 w = len(str(val)) * 4.5
                 ops.append(op_text(x + width - 4 - w, y - 12, 9, False, val))
             else:
                 ops.append(op_text(x + 3, y - 12, 9, False, val))
             x += width
-        y -= row_h
+        for i, line in enumerate(action_lines):
+            ops.append(op_text(actions_x, y - 12 - i * line_h, 9, False, line))
+        y -= needed
         ops.append(op_line(MARGIN, y + 4, PAGE_W - MARGIN, y + 4, 0.4))
     # Récapitulatif des coûts : total + moyenne annuelle (1re entrée -> aujourd'hui)
     total, avg = _cost_summary(entries, vehicle)
