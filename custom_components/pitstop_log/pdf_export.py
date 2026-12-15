@@ -107,8 +107,9 @@ def _fmt_date(iso: str, lang: str) -> str:
     return f"{y}-{mo}-{d}"
 
 
-def _fmt_cost(value: Any) -> str:
-    """Coût formaté comme dans le tableau : 2 décimales + € (virgule acceptée)."""
+def _fmt_cost(value: Any, lang: str = "en") -> str:
+    """Coût formaté : toujours 2 décimales + € ; séparateur décimal selon
+    la langue (FR « 89,50 € », EN « 89.50 € »). Virgule acceptée en entrée."""
     try:
         v = float(value)
     except (TypeError, ValueError):
@@ -116,7 +117,10 @@ def _fmt_cost(value: Any) -> str:
             v = float(str(value).replace(",", "."))
         except (TypeError, ValueError):
             return f"{value} €"
-    return f"{v:.2f} €"
+    text = f"{v:.2f}"
+    if lang == "fr":
+        text = text.replace(".", ",")
+    return f"{text} €"
 
 
 def _truncate(text: str, max_chars: int) -> str:
@@ -1475,7 +1479,7 @@ def _table_pages(doc: PdfDoc, entries: list[dict], vehicle: dict, lang: str, sta
             _fmt_date(h.get("date") or "", lang),
             f"{h.get('km', ''):,} km".replace(",", " ") if h.get("km") is not None else "",
             None,  # colonne Natures dessinée ligne par ligne ci-dessous
-            (_fmt_cost(h.get("cost")) if h.get("cost") is not None else ""),
+            (_fmt_cost(h.get("cost"), lang) if h.get("cost") is not None else ""),
             (os.path.basename(str(h.get("invoice_url") or "")).split(".")[-1].upper() if h.get("invoice_url") else ""),
         ]
         for (label, width), val in zip(cols, vals):
@@ -1504,8 +1508,8 @@ def _table_pages(doc: PdfDoc, entries: list[dict], vehicle: dict, lang: str, sta
     cost_w = cols[3][1]
     y -= 6
     ops.append(op_line(MARGIN, y + 6, PAGE_W - MARGIN, y + 6, 1.0))
-    total_s = _fmt_cost(total)
-    avg_s = f"{_fmt_cost(avg)}/{L['per_year']}" if avg is not None else "—"
+    total_s = _fmt_cost(total, lang)
+    avg_s = f"{_fmt_cost(avg, lang)}/{L['per_year']}" if avg is not None else "—"
     for label, val in ((L["total_cost"], total_s), (L["avg_year"], avg_s)):
         y -= 16
         ops.append(op_text(MARGIN, y, 10, True, label + " :"))
