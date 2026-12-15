@@ -25,6 +25,8 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [x] **Brand logo on the PDF cover page** (1st page, top-right, 36 pt): the brand SVG from `brands/` is converted to PDF vector paths by a dependency-free pure-Python SVG subset converter in `pdf_export.py` (paths M/L/H/V/C/S/Q/T/A/Z, transforms, fill/stroke/fill-rule) — all 62 brand logos verified (PR #87)
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
+- [ ] **VIN number** in « edit vehicle »: stored per vehicle, shown in the vehicle editor and on the PDF cover page
+- [ ] Rename « purchase date (put into service) » → « **first registration date** » — aligns with the MOT/CT calculation which already uses the first registration date; migrate the stored `purchase_date` key + FR/EN labels
 
 ### P3 — later
 - [ ] Invoice scanning (OCR / AI): auto-extract date, mileage, garage and replaced parts from a photo

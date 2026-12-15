@@ -25,6 +25,8 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [x] **Logo de la marque sur la page de garde du PDF** (1re page, en haut à droite, 36 pt) : le SVG de `brands/` est converti en chemins vectoriels PDF par un mini-convertisseur SVG 100% Python pur dans `pdf_export.py` (paths M/L/H/V/C/S/Q/T/A/Z, transforms, fill/stroke/fill-rule) — les 62 logos de marques vérifiés (PR #87)
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
+- [ ] **Numéro de VIN** dans « Modifier le véhicule » : stocké par véhicule, affiché dans l'éditeur de véhicule et sur la page de garde du PDF
+- [ ] Renommer « date d'achat (mise en service) » en « **date de 1ère immatriculation** » — cohérent avec le calcul du CT qui s'appuie déjà sur la mise en circulation ; migration de la clé stockée `purchase_date` + libellés FR/EN
 
 ### P3 — plus tard
 - [ ] Scan de factures (OCR / IA) : extraction auto de la date, du kilométrage, du garage et des pièces remplacées depuis une photo
