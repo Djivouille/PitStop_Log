@@ -20,8 +20,8 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] **Coût affiché avec 2 décimales par défaut partout** (web + PDF) : ex. `89,50 €` au lieu de `89 €` — tableau historique de la carte, tableau du PDF, pré-remplissage de l'éditeur
 - [ ] **Champ coût : saisir les centimes avec un point OU une virgule** (ex. `89.50` / `89,50`) — champ coût de la carte Lovelace (`#ps-m-cost`, `type="number"` refuse la virgule dans la plupart des navigateurs) et champ coût du config flow (`vol.Coerce(float)`) ; normaliser virgule→point avant envoi
 - [ ] **Saisie des dates avec un calendrier** (date picker) dans la carte Lovelace pour tous les champs de type date (actuellement saisie texte au format de la locale HA : `#ps-date` / `#ps-pdate` / `#ps-m-date` ; le config flow HA utilise déjà des sélecteurs de date natifs) — ex. `input type="date"` + conversion ISO↔locale
-- [ ] **Page historique du PDF : afficher TOUTES les natures d'entretien** dans la colonne Natures — plus de troncature « … » (retour à la ligne / ligne plus haute au lieu de `_truncate`)
-- [ ] **PDF : trier les entretiens du plus récent au plus ancien** (tableau historique et pages des pièces jointes), au lieu du tri chronologique croissant
+- [x] **Page historique du PDF : TOUTES les natures d'entretien affichées** — retour à la ligne sur plusieurs lignes, hauteur de ligne variable, plus de troncature « … » (PR #84)
+- [x] **PDF : tri du plus récent au plus ancien** — tableau historique et pages des pièces jointes dans le même ordre, entrées sans date en dernier (PR #85)
 - [ ] **Logo de la marque sur la page de garde du PDF** (1re page) : afficher le SVG de `brands/` (champ `brand_logo` du véhicule) à côté de « marque · modèle » — à convertir pour le writer PDF 100% Python pur (pas de nouvelle dépendance)
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)

@@ -20,8 +20,8 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [ ] **Cost displayed with 2 decimals by default everywhere** (web card + PDF export): e.g. `89.50 €` / `89,50 €` instead of `89 €` — card history table, PDF table, editor prefill
 - [ ] **Cost field: accept point OR comma for cents** (e.g. `89.50` / `89,50`) — Lovelace card cost input (`#ps-m-cost`, `type="number"` rejects commas in most browsers) and config flow cost field (`vol.Coerce(float)`); normalize comma→dot before sending
 - [ ] **Calendar date picker** in the Lovelace card for every date field (currently locale text input `#ps-date` / `#ps-pdate` / `#ps-m-date`; the config flow already uses native HA date selectors) — e.g. `input type="date"` with ISO↔locale conversion
-- [ ] **PDF history page: show ALL maintenance natures** in the Natures column — no more "…" truncation (wrap on several lines / taller row instead of `_truncate`)
-- [ ] **PDF: sort the history from most recent to oldest** (history table and attachment pages), instead of ascending chronological order
+- [x] **PDF history page: ALL maintenance natures shown** in the Natures column — word wrap on several lines, variable row height, no more "…" truncation (PR #84)
+- [x] **PDF: history sorted from most recent to oldest** — history table and attachment pages in the same order, entries without date last (PR #85)
 - [ ] **Brand logo on the PDF cover page** (1st page): render the brand SVG from `brands/` (vehicle `brand_logo` field) next to « brand · model » — the SVG has to be converted for the dependency-free pure-Python PDF writer (no new dependency)
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
