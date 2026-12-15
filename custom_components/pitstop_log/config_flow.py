@@ -41,6 +41,7 @@ from .const import (
     CONF_ODOMETER,
     CONF_PHOTO,
     CONF_PLAN_NAME,
+    CONF_FIRST_REGISTRATION_DATE,
     CONF_PURCHASE_DATE,
     CONF_TEMPLATE_PLANS,
     CONF_REGISTRATION,
@@ -109,7 +110,7 @@ def vehicle_details_schema(current_photo: str | None = None) -> vol.Schema:
         {
             vol.Required(CONF_VEHICLE_NAME): str,
             vol.Optional(CONF_MODEL_YEAR): vol.Any(None, vol.Coerce(int)),
-            vol.Optional(CONF_PURCHASE_DATE): str,
+            vol.Optional(CONF_FIRST_REGISTRATION_DATE): str,
             vol.Optional(CONF_REGISTRATION): str,
             vol.Optional(CONF_TIRE_PRESSURE_FRONT): vol.Any(None, text_selector()),
             vol.Optional(CONF_TIRE_PRESSURE_REAR): vol.Any(None, text_selector()),
@@ -396,9 +397,9 @@ class PitStopLogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if existing is not None:
                 errors[CONF_VEHICLE_NAME] = "name_already_used"
             else:
-                error = _validate_date(user_input.get(CONF_PURCHASE_DATE))
+                error = _validate_date(user_input.get(CONF_FIRST_REGISTRATION_DATE))
                 if error:
-                    errors[CONF_PURCHASE_DATE] = error
+                    errors[CONF_FIRST_REGISTRATION_DATE] = error
                 error = _validate_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT))
                 if error:
                     errors[CONF_TIRE_PRESSURE_FRONT] = error
@@ -606,9 +607,9 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
         if self._vehicle_model is None:
             self._vehicle_model = defaults.get(CONF_MODEL, "")
         if user_input is not None:
-            error = _validate_date(user_input.get(CONF_PURCHASE_DATE))
+            error = _validate_date(user_input.get(CONF_FIRST_REGISTRATION_DATE))
             if error:
-                errors[CONF_PURCHASE_DATE] = error
+                errors[CONF_FIRST_REGISTRATION_DATE] = error
             error = _validate_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT))
             if error:
                 errors[CONF_TIRE_PRESSURE_FRONT] = error
@@ -631,7 +632,7 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                         "brand": self._vehicle_brand,
                         "model": self._vehicle_model,
                         "model_year": user_input.get(CONF_MODEL_YEAR),
-                        "purchase_date": user_input.get(CONF_PURCHASE_DATE),
+                        "first_registration_date": user_input.get(CONF_FIRST_REGISTRATION_DATE),
                         "registration": user_input.get(CONF_REGISTRATION, ""),
                         "tire_pressure_front": coerce_tire_pressure(user_input.get(CONF_TIRE_PRESSURE_FRONT)),
                         "tire_pressure_rear": coerce_tire_pressure(user_input.get(CONF_TIRE_PRESSURE_REAR)),
@@ -667,7 +668,9 @@ class PitStopLogOptionsFlow(config_entries.OptionsFlow):
                     CONF_MODEL_YEAR, default=defaults.get(CONF_MODEL_YEAR)
                 ): vol.Any(None, vol.Coerce(int)),
                 vol.Optional(
-                    CONF_PURCHASE_DATE, default=defaults.get(CONF_PURCHASE_DATE, "")
+                    CONF_FIRST_REGISTRATION_DATE,
+                    default=defaults.get(CONF_FIRST_REGISTRATION_DATE)
+                    or defaults.get(CONF_PURCHASE_DATE, ""),
                 ): str,
                 vol.Optional(
                     CONF_REGISTRATION,

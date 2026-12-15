@@ -43,7 +43,7 @@ LABELS = {
         "open_link": "Lien :",
         "brand_model": "Marque · modèle",
         "registration": "Immatriculation",
-        "purchase_date": "Date d'achat",
+        "first_registration_date": "Date de 1ère immatriculation",
         "tire_pressure": "Pression pneus (AV/AR)",
         "col_date": "Date",
         "col_km": "Km",
@@ -68,7 +68,7 @@ LABELS = {
         "open_link": "Link:",
         "brand_model": "Brand · model",
         "registration": "Registration",
-        "purchase_date": "Purchase date",
+        "first_registration_date": "First registration date",
         "tire_pressure": "Tyre pressure (F/R)",
         "col_date": "Date",
         "col_km": "Km",
@@ -1359,7 +1359,14 @@ def _cover_page(doc: PdfDoc, config_path: str, vehicle: dict, lang: str, page_in
     lines = [
         (L["brand_model"], brand_model or "—"),
         (L["registration"], vehicle.get("registration") or "—"),
-        (L["purchase_date"], _fmt_date(vehicle.get("purchase_date") or "", lang) or "—"),
+        (
+            L["first_registration_date"],
+            _fmt_date(
+                (vehicle.get("first_registration_date") or vehicle.get("purchase_date") or ""),
+                lang,
+            )
+            or "—",
+        ),
         (L["odometer"], f"{vehicle.get('odometer', 0):,} km".replace(",", " "),),
     ]
     if tp_front is not None or tp_rear is not None:
@@ -1382,7 +1389,7 @@ def _cost_summary(
     """Total des coûts et moyenne annuelle du carnet.
 
     La moyenne porte sur la période couverte par le carnet : de la première
-    entrée datée jusqu'à aujourd'hui (repli : date d'achat, puis 1er janvier
+    entrée datée jusqu'à aujourd'hui (repli : date de 1ère immatriculation, puis 1er janvier
     de l'année-modèle). Période < 30 jours -> moyenne non calculable (None).
     """
     total = 0.0
@@ -1405,7 +1412,8 @@ def _cost_summary(
     if dates:
         start = min(dates)
     if start is None:
-        m = re.match(r"^(\d{4}-\d{2}-\d{2})", str(vehicle.get("purchase_date") or ""))
+        _frd = vehicle.get("first_registration_date") or vehicle.get("purchase_date") or ""
+        m = re.match(r"^(\d{4}-\d{2}-\d{2})", str(_frd))
         if m:
             start = m.group(1)
     if start is None:

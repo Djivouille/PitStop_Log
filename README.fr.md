@@ -41,7 +41,7 @@
 ## ✨ Fonctionnalités
 
 - 🚙 **Gestion multi-véhicules** via l'interface de Home Assistant : type,
-  marque (liste déroulante avec logo), modèle, année-modèle, date d'achat,
+  marque (liste déroulante avec logo), modèle, année-modèle, date de 1ère immatriculation,
   immatriculation, kilométrage et photo du véhicule (téléversée depuis
   l'interface, stockée localement).
 - 📝 **Saisie des entrées depuis la carte** : bouton « + Ajouter une entrée au carnet »
@@ -115,7 +115,7 @@ statut d'entretien, natures à faire, dernières entrées du carnet — et perme
 modifier directement depuis la carte** :
 
 - ⚙️ roue crantée de la cellule Kilométrage → relevés (ajout, ✎ modification, ✖ suppression) ;
-- ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date d'achat, pressions pneus (AV/AR, bar) ;
+- ⚙️ roue crantée de l'en-tête → marque, modèle, année, photo, immatriculation, date de 1ère immatriculation, pressions pneus (AV/AR, bar) ;
 - 🛞 bloc « Pression pneus AV/AR » séparé sur la même ligne que le bloc Kilométrage, plus un bloc « Prochain CT » avec les règles FR : dernier CT du carnet + 2 ans (voiture) / 3 ans (moto), véhicule de collection (30 ans+) tous les 5 ans, exonéré avant 1960, et 1er CT = mise en circulation + 4/5 ans si aucun CT dans le carnet (en rouge si dépassé) ; gabarit moto : CT tous les 36 mois, avec les pressions configurées en bars (modification via la roue crantée de l'en-tête) ;
 - ➕ bouton « Ajouter une entrée au carnet » → formulaire complet (natures multiples, facture) ;
 - ⚙️ roue crantée de la section carnet d'entretien → gestion complète du carnet ;
@@ -168,7 +168,7 @@ le nom stocké reste l'identifiant stable, seul l'affichage change.
 | `pitstop_log.update_odometer` | Met à jour le kilométrage (relevé daté optionnel). |
 | `pitstop_log.delete_odometer_point` | Supprime un relevé de l'historique. |
 | `pitstop_log.update_registration` | Met à jour l'immatriculation. |
-| `pitstop_log.update_purchase_date` | Met à jour la date d'achat. |
+| `pitstop_log.update_purchase_date` | Met à jour la date de 1ère immatriculation. |
 | `pitstop_log.update_tire_pressure` | Renseigne les pressions de pneus recommandées (avant/arrière, en bar ; valeur vide = efface). |
 | `pitstop_log.update_brand_model` | Marque, modèle, année, photo, immatriculation, achat. |
 | `pitstop_log.add_maintenance_done` | Ajoute une entrée au carnet d'entretien (natures multiples, facture, réinitialisation des natures). |

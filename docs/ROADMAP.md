@@ -26,7 +26,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [ ] Inflation check tracking: last / next tyre inflation check
 - [ ] Chain lubrication tracking: last lube + next due (km / date interval)
 - [ ] **VIN number** in « edit vehicle »: stored per vehicle, shown in the vehicle editor and on the PDF cover page
-- [ ] Rename « purchase date (put into service) » → « **first registration date** » — aligns with the MOT/CT calculation which already uses the first registration date; migrate the stored `purchase_date` key + FR/EN labels
+- [x] Rename « purchase date (put into service) » → « **first registration date** » — stored key migrated to `first_registration_date` (old `purchase_date` still read as fallback, store + `entry.data` migrated at load, sensor exposes both attrs), FR/EN labels updated everywhere (config flow, card, services, PDF cover), `update_brand_model` accepts both keys, service `update_purchase_date` kept for compatibility (PR #97)
 
 ### P3 — later
 - [ ] Invoice scanning (OCR / AI): auto-extract date, mileage, garage and replaced parts from a photo

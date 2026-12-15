@@ -26,7 +26,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] Suivi du gonflage : dernière / prochaine vérification de gonflage des pneus
 - [ ] Suivi du graissage de chaîne : dernier graissage + prochaine échéance (intervalle km / date)
 - [ ] **Numéro de VIN** dans « Modifier le véhicule » : stocké par véhicule, affiché dans l'éditeur de véhicule et sur la page de garde du PDF
-- [ ] Renommer « date d'achat (mise en service) » en « **date de 1ère immatriculation** » — cohérent avec le calcul du CT qui s'appuie déjà sur la mise en circulation ; migration de la clé stockée `purchase_date` + libellés FR/EN
+- [x] Renommer « date d'achat (mise en service) » en « **date de 1ère immatriculation** » — clé stockée migrée vers `first_registration_date` (repli sur l'ancienne `purchase_date`, migration du store + `entry.data` au chargement, le capteur expose les 2 attributs), libellés FR/EN à jour partout (config flow, carte, services, page de garde PDF), `update_brand_model` accepte les 2 clés, service `update_purchase_date` conservé pour compatibilité (PR #97)
 
 ### P3 — plus tard
 - [ ] Scan de factures (OCR / IA) : extraction auto de la date, du kilométrage, du garage et des pièces remplacées depuis une photo

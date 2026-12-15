@@ -63,7 +63,6 @@
   "year_optional": "Année-modèle (optionnel)",
   "photo_optional": "Photo du véhicule (optionnel)",
   "registration": "Immatriculation (carte grise)",
-  "purchase_date": "Date d'achat (mise en service)",
   "tire_pressure_front": "Pression pneu avant (bar)",
   "tire_pressure_rear": "Pression pneu arrière (bar)",
   "tire_pressure": "Pression pneus AV/AR",
@@ -114,5 +113,6 @@
     "revision": "Révision",
     "controle_technique": "Contrôle technique",
     "autre": "Autre"
-  }
+  },
+  "first_registration_date": "Date de 1ère immatriculation"
 }

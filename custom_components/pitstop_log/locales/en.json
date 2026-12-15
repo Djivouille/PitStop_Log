@@ -63,7 +63,6 @@
   "year_optional": "Model year (optional)",
   "photo_optional": "Vehicle photo (optional)",
   "registration": "Registration",
-  "purchase_date": "Purchase date",
   "tire_pressure_front": "Front tyre pressure (bar)",
   "tire_pressure_rear": "Rear tyre pressure (bar)",
   "tire_pressure": "Tyre pressure F/R",
@@ -114,5 +113,6 @@
     "revision": "General service",
     "controle_technique": "Technical inspection (MOT)",
     "autre": "Other"
-  }
+  },
+  "first_registration_date": "First registration date"
 }

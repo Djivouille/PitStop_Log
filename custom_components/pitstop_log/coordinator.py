@@ -22,6 +22,9 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
+    CONF_FIRST_REGISTRATION_DATE,
+    CONF_PURCHASE_DATE,
+    get_first_registration_date,
     CONF_REMINDER_URGENT_DAYS,
     CONF_REMINDER_VERY_URGENT_DAYS,
     CONF_REMINDER_URGENT_KM,
@@ -160,8 +163,17 @@ class PitStopDataUpdateCoordinator:
                 "history": stored.get("history", []),
             }
             # Migration : amorcer l'historique du kilométrage des véhicules existants
-            for vehicle_id in self.data["vehicles"]:
+            migrated = False
+            for vehicle_id, vehicle in self.data["vehicles"].items():
                 self._ensure_odometer_history(vehicle_id)
+                # Migration 0.4.7 : purchase_date -> first_registration_date
+                if isinstance(vehicle, dict) and CONF_PURCHASE_DATE in vehicle:
+                    if CONF_FIRST_REGISTRATION_DATE not in vehicle:
+                        vehicle[CONF_FIRST_REGISTRATION_DATE] = vehicle[CONF_PURCHASE_DATE]
+                    vehicle.pop(CONF_PURCHASE_DATE, None)
+                    migrated = True
+            if migrated:
+                await self.async_save()
             # Migration : renseigner created_odometer des plans créés avant 0.4.2-beta.6
             try:
                 if self._backfill_created_odometer():
@@ -220,7 +232,7 @@ class PitStopDataUpdateCoordinator:
         vehicle = self.get_vehicle(vehicle_id)
         if vehicle is None or vehicle.get("odometer_history"):
             return
-        start_date = vehicle.get("purchase_date") or date.today().isoformat()
+        start_date = get_first_registration_date(vehicle) or date.today().isoformat()
         history = [{"date": start_date, "km": 0}]
         odometer = vehicle.get("odometer") or 0
         if odometer > 0:
@@ -286,9 +298,9 @@ class PitStopDataUpdateCoordinator:
         await self.async_refresh()
 
     async def async_update_purchase_date(
-        self, vehicle_id: str, purchase_date: str
+        self, vehicle_id: str, first_registration_date: str
     ) -> None:
-        """Mettre à jour la date d'achat (mise en service) d'un véhicule.
+        """Mettre à jour la date de 1ère immatriculation d'un véhicule.
 
         Le premier point de l'historique du kilométrage (date de mise en
         service, km 0) suit la nouvelle date s'il correspondait à l'ancienne.
@@ -297,17 +309,18 @@ class PitStopDataUpdateCoordinator:
         if vehicle is None:
             raise HomeAssistantError(f"Véhicule inconnu : {vehicle_id}")
         try:
-            datetime.strptime(purchase_date, "%Y-%m-%d")
+            datetime.strptime(first_registration_date, "%Y-%m-%d")
         except ValueError as err:
             raise HomeAssistantError(
-                f"Date invalide ({purchase_date}), format attendu : AAAA-MM-JJ"
+                f"Date invalide ({first_registration_date}), format attendu : AAAA-MM-JJ"
             ) from err
-        old_date = vehicle.get("purchase_date")
-        vehicle["purchase_date"] = purchase_date
+        old_date = get_first_registration_date(vehicle)
+        vehicle[CONF_FIRST_REGISTRATION_DATE] = first_registration_date
+        vehicle.pop(CONF_PURCHASE_DATE, None)
         # Suit le point d'amorçage de l'historique du kilométrage
         history: list[dict[str, Any]] = list(vehicle.get("odometer_history") or [])
         if history and history[0].get("km") == 0 and history[0].get("date") == old_date:
-            history[0] = {"date": purchase_date, "km": 0}
+            history[0] = {"date": first_registration_date, "km": 0}
             vehicle["odometer_history"] = history
         await self.async_save()
         await self.async_refresh()
@@ -320,15 +333,16 @@ class PitStopDataUpdateCoordinator:
         model_year: int | None = None,
         photo_base64: str | None = None,
         registration: str | None = None,
-        purchase_date: str | None = None,
+        first_registration_date: str | None = None,
         tire_pressure_front: Any = None,
         tire_pressure_rear: Any = None,
     ) -> None:
         """Mettre à jour les informations d'identification d'un véhicule.
 
         Marque (validée contre brands.json, logo recalculé), modèle,
-        année-modèle, photo (base64), immatriculation, date d'achat
-        (avec suivi du point d'amorçage de l'historique km) et pressions
+        année-modèle, photo (base64), immatriculation, date de 1ère
+        immatriculation (avec suivi du point d'amorçage de l'historique km)
+        et pressions
         de pneus recommandées AV/AR (bar ; valeur vide = efface).
 
         La marque doit exister dans brands.json ; le logo associé est
@@ -357,16 +371,17 @@ class PitStopDataUpdateCoordinator:
             vehicle["tire_pressure_rear"] = validate_tire_pressure(
                 tire_pressure_rear, "arrière"
             )
-        if purchase_date:
+        if first_registration_date:
             try:
-                datetime.strptime(purchase_date, "%Y-%m-%d")
+                datetime.strptime(first_registration_date, "%Y-%m-%d")
             except ValueError as err:
                 raise HomeAssistantError(
-                    f"Date invalide ({purchase_date}), "
+                    f"Date invalide ({first_registration_date}), "
                     "format attendu : AAAA-MM-JJ"
                 ) from err
-            old_date = vehicle.get("purchase_date")
-            vehicle["purchase_date"] = purchase_date
+            old_date = get_first_registration_date(vehicle)
+            vehicle[CONF_FIRST_REGISTRATION_DATE] = first_registration_date
+            vehicle.pop(CONF_PURCHASE_DATE, None)
             # Suit le point d'amorçage de l'historique du kilométrage
             history: list[dict[str, Any]] = list(
                 vehicle.get("odometer_history") or []
@@ -376,7 +391,7 @@ class PitStopDataUpdateCoordinator:
                 and history[0].get("km") == 0
                 and history[0].get("date") == old_date
             ):
-                history[0] = {"date": purchase_date, "km": 0}
+                history[0] = {"date": first_registration_date, "km": 0}
                 vehicle["odometer_history"] = history
         if photo_base64:
             # Retire l'éventuel préfixe data URL (data:image/xxx;base64,)

@@ -208,7 +208,7 @@ const PS_DEFAULT_STRINGS = {
   "year_optional": "Ann\u00e9e-mod\u00e8le (optionnel)",
   "photo_optional": "Photo du v\u00e9hicule (optionnel)",
   "registration": "Immatriculation (carte grise)",
-  "purchase_date": "Date d'achat (mise en service)",
+  "first_registration_date": "Date de 1\u00e8re immatriculation",
   "tire_pressure_front": "Pression pneu avant (bar)",
   "tire_pressure_rear": "Pression pneu arri\u00e8re (bar)",
   "tire_pressure": "Pression pneus AV/AR",
@@ -365,13 +365,13 @@ function psLastCt(history) {
  * - voiture / camping-car (M1) : 1er CT avant le 4e anniversaire, puis tous les 2 ans
  * - v\u00e9hicule de collection (30 ans+) : tous les 5 ans
  * - mise en circulation avant 1960 : exon\u00e9r\u00e9
- * Mise en circulation = date d'achat, sinon 1er janvier de l'ann\u00e9e-mod\u00e8le.
+ * Mise en circulation = date de 1\u00e8re immatriculation, sinon 1er janvier de l'ann\u00e9e-mod\u00e8le.
  */
 function psCtConfig(attrs) {
   const type = String((attrs && attrs.type) || "car").toLowerCase();
   const isMoto = type === "moto";
   const circu =
-    (attrs && attrs.purchase_date) ||
+    (attrs && (attrs.first_registration_date || attrs.purchase_date)) ||
     (attrs && attrs.model_year ? String(attrs.model_year) + "-01-01" : null);
   let renewMonths = isMoto ? 36 : 24;
   let firstYears = isMoto ? 5 : 4;
@@ -863,8 +863,8 @@ class PitstopCard extends HTMLElement {
             <input id="ps-reg" class="ps-input" type="text" value="${attrs.registration || ""}" />
           </div>
           <div class="field">
-            <label for="ps-pdate">${psT("purchase_date")}</label>
-            <input id="ps-pdate" class="ps-input" type="date" placeholder="${psDatePlaceholder()}" value="${attrs.purchase_date || ""}" />
+            <label for="ps-pdate">${psT("first_registration_date")}</label>
+            <input id="ps-pdate" class="ps-input" type="date" placeholder="${psDatePlaceholder()}" value="${attrs.first_registration_date || attrs.purchase_date || ""}" />
           </div>
           <div class="field">
             <label for="ps-tpf">${psT("tire_pressure_front")}</label>
@@ -948,7 +948,7 @@ class PitstopCard extends HTMLElement {
     if (year) data.model_year = parseInt(year, 10);
     if (photoBase64) data.photo_base64 = photoBase64;
     if (reg) data.registration = reg;
-    if (pdate) data.purchase_date = pdate;
+    if (pdate) data.first_registration_date = pdate;
     data.tire_pressure_front = tpf;
     data.tire_pressure_rear = tpr;
 
@@ -1042,7 +1042,9 @@ class PitstopCard extends HTMLElement {
                 </svg>
               </span></div>
             <div class="meta">${
-              (attrs.purchase_date ? psDateFmt(attrs.purchase_date) : "\u2014") +
+              ((attrs.first_registration_date || attrs.purchase_date)
+                ? psDateFmt(attrs.first_registration_date || attrs.purchase_date)
+                : "\u2014") +
               " - " +
               (attrs.registration || "\u2014")
             }</div>
@@ -1583,7 +1585,7 @@ class PitstopCard extends HTMLElement {
       "<div class=\"brandline\">" + esc(brandModel) + "</div>" +
       "<table class=\"infos\"><tbody>" +
       "<tr><td class=\"lbl\">" + esc(psT("registration")) + "</td><td>" + esc(attrs.registration || "\u2014") + "</td></tr>" +
-      "<tr><td class=\"lbl\">" + esc(psT("purchase_date")) + "</td><td>" + esc(attrs.purchase_date ? psDateFmt(attrs.purchase_date) : "\u2014") + "</td></tr>" +
+      "<tr><td class=\"lbl\">" + esc(psT("first_registration_date")) + "</td><td>" + esc((attrs.first_registration_date || attrs.purchase_date) ? psDateFmt(attrs.first_registration_date || attrs.purchase_date) : "\u2014") + "</td></tr>" +
       "<tr><td class=\"lbl\">" + esc(psT("pdf_odometer")) + "</td><td>" + esc(odometer !== "" && odometer != null ? Number(odometer).toLocaleString() + " km" : "\u2014") + "</td></tr>" +
       "<tr><td class=\"lbl\">" + esc(psT("pdf_exported")) + "</td><td>" + psDateFmt(today) + "</td></tr>" +
       "</tbody></table></section>";

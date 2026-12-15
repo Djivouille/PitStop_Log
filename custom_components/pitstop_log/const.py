@@ -119,10 +119,21 @@ CONF_VEHICLE_TYPE = "vehicle_type"
 CONF_BRAND = "brand"
 CONF_MODEL = "model"
 CONF_MODEL_YEAR = "model_year"
-CONF_PURCHASE_DATE = "purchase_date"
+CONF_PURCHASE_DATE = "purchase_date"  # legacy (avant 0.4.7) : voir CONF_FIRST_REGISTRATION_DATE
+CONF_FIRST_REGISTRATION_DATE = "first_registration_date"
 CONF_REGISTRATION = "registration"
 CONF_TIRE_PRESSURE_FRONT = "tire_pressure_front"
 CONF_TIRE_PRESSURE_REAR = "tire_pressure_rear"
+
+
+def get_first_registration_date(vehicle: dict) -> Any:
+    """Date de 1ère immatriculation d'un véhicule.
+
+    Repli sur l'ancienne clé « purchase_date » (données antérieures à 0.4.7).
+    """
+    if not isinstance(vehicle, dict):
+        return None
+    return vehicle.get(CONF_FIRST_REGISTRATION_DATE) or vehicle.get(CONF_PURCHASE_DATE)
 
 
 def coerce_optional_float(value):

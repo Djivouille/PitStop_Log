@@ -29,12 +29,12 @@
         "data": {
           "vehicle_name": "Vehicle name",
           "model_year": "Model year",
-          "purchase_date": "Purchase date (YYYY-MM-DD)",
           "registration": "Registration / vehicle title",
           "tire_pressure_front": "Front tyre pressure (bar)",
           "tire_pressure_rear": "Rear tyre pressure (bar)",
           "odometer": "Current mileage",
-          "photo": "Vehicle photo (upload an image)"
+          "photo": "Vehicle photo (upload an image)",
+          "first_registration_date": "First registration date (YYYY-MM-DD)"
         }
       },
       "apply_template": {
@@ -227,12 +227,12 @@
         "data": {
           "vehicle_name": "Vehicle name",
           "model_year": "Model year",
-          "purchase_date": "Purchase date (YYYY-MM-DD)",
           "registration": "Registration / vehicle title",
           "tire_pressure_front": "Front tyre pressure (bar)",
           "tire_pressure_rear": "Rear tyre pressure (bar)",
           "odometer": "Current mileage",
-          "photo": "Vehicle photo (upload an image)"
+          "photo": "Vehicle photo (upload an image)",
+          "first_registration_date": "First registration date (YYYY-MM-DD)"
         }
       },
       "vehicle_brand": {
@@ -324,8 +324,8 @@
       }
     },
     "update_purchase_date": {
-      "name": "Update purchase date",
-      "description": "Updates the purchase date (service start) of a vehicle.",
+      "name": "Update first registration date",
+      "description": "Updates the first registration date of a vehicle.",
       "fields": {
         "vehicle_id": {
           "name": "Vehicle",
@@ -333,7 +333,7 @@
         },
         "date": {
           "name": "Date",
-          "description": "New purchase date (YYYY-MM-DD)."
+          "description": "New first registration date (YYYY-MM-DD)."
         }
       }
     },
@@ -383,10 +383,6 @@
           "name": "Registration",
           "description": "Registration (optional)."
         },
-        "purchase_date": {
-          "name": "Purchase date",
-          "description": "Purchase date (optional)."
-        },
         "tire_pressure_front": {
           "name": "Front tyre pressure (bar)",
           "description": "Recommended front pressure, in bar (e.g. 2.5). Empty = clear."
@@ -394,6 +390,10 @@
         "tire_pressure_rear": {
           "name": "Rear tyre pressure (bar)",
           "description": "Recommended rear pressure, in bar (e.g. 2.9). Empty = clear."
+        },
+        "first_registration_date": {
+          "name": "First registration date",
+          "description": "New first registration date (YYYY-MM-DD). Optional."
         }
       }
     },

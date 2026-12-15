@@ -16,6 +16,7 @@ from homeassistant.helpers.typing import StateType
 
 from .const import (
     DOMAIN,
+    get_first_registration_date,
     STATUS_NOT_URGENT,
     STATUS_URGENT,
     STATUS_VERY_URGENT,
@@ -197,7 +198,9 @@ class PitStopNextMaintenanceSensor(PitStopEntity):
             "brand_logo": vehicle.get("brand_logo"),
             "photo": vehicle.get("photo"),
             "registration": vehicle.get("registration"),
-            "purchase_date": vehicle.get("purchase_date"),
+            "first_registration_date": get_first_registration_date(vehicle),
+            # alias legacy (avant 0.4.7) pour ne rien casser côté automatisations
+            "purchase_date": get_first_registration_date(vehicle),
             "tire_pressure_front": vehicle.get("tire_pressure_front"),
             "tire_pressure_rear": vehicle.get("tire_pressure_rear"),
             "model_year": vehicle.get("model_year"),

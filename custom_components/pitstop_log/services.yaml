@@ -52,9 +52,9 @@ update_registration:
         text:
 
 update_purchase_date:
-  name: Mettre à jour la date d'achat
+  name: Mettre à jour la date de 1ère immatriculation
   description: >-
-    Met à jour la date d'achat (mise en service) d'un véhicule.
+    Met à jour la date de 1ère immatriculation (mise en service) d'un véhicule.
   fields:
     vehicle_id:
       name: Véhicule
@@ -65,7 +65,7 @@ update_purchase_date:
         text:
     date:
       name: Date
-      description: Nouvelle date d'achat (AAAA-MM-JJ).
+      description: Nouvelle date de 1ère immatriculation (AAAA-MM-JJ).
       required: true
       example: "2020-01-01"
       selector:
@@ -162,9 +162,9 @@ update_brand_model:
       example: "AB-123-CD"
       selector:
         text:
-    purchase_date:
-      name: Date d'achat
-      description: Nouvelle date d'achat / mise en service (AAAA-MM-JJ). Optionnel.
+    first_registration_date:
+      name: Date de 1ère immatriculation
+      description: Nouvelle date de 1ère immatriculation (AAAA-MM-JJ). Optionnel.
       required: false
       example: "2020-01-01"
       selector:

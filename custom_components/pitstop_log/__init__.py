@@ -18,6 +18,8 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from .const import (
     BRANDS_DIR,
     CONF_ACTIONS,
+    CONF_FIRST_REGISTRATION_DATE,
+    CONF_PURCHASE_DATE,
     CONF_BRAND,
     CONF_COST,
     CONF_DATE,
@@ -240,7 +242,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         )
 
     async def handle_update_purchase_date(call: ServiceCall) -> None:
-        """Service : mettre à jour la date d'achat d'un véhicule."""
+        """Service : mettre à jour la date de 1ère immatriculation d'un véhicule."""
         vehicle_id = coordinator.find_vehicle_id(call.data["vehicle_id"])
         if vehicle_id is None:
             raise ServiceValidationError(f"Véhicule inconnu : {call.data['vehicle_id']}")
@@ -278,7 +280,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
             model_year=call.data.get("model_year"),
             photo_base64=call.data.get("photo_base64"),
             registration=call.data.get("registration"),
-            purchase_date=call.data.get("purchase_date"),
+            first_registration_date=call.data.get(CONF_FIRST_REGISTRATION_DATE)
+            or call.data.get("purchase_date"),
             tire_pressure_front=call.data.get("tire_pressure_front"),
             tire_pressure_rear=call.data.get("tire_pressure_rear"),
         )
@@ -405,6 +408,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
                 vol.Optional("model_year"): int,
                 vol.Optional("photo_base64"): str,
                 vol.Optional("registration"): str,
+                vol.Optional(CONF_FIRST_REGISTRATION_DATE): str,
+                # legacy (avant 0.4.7) : accepté, converti en first_registration_date
                 vol.Optional("purchase_date"): str,
                 vol.Optional("tire_pressure_front"): coerce_tire_pressure,
                 vol.Optional("tire_pressure_rear"): coerce_tire_pressure,
@@ -619,6 +624,13 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> bool:
     """Configurer une entrée (un véhicule) et charger la plateforme capteur."""
+    # Migration 0.4.7 : purchase_date -> first_registration_date dans entry.data
+    if CONF_PURCHASE_DATE in entry.data:
+        new_data = dict(entry.data)
+        if CONF_FIRST_REGISTRATION_DATE not in new_data:
+            new_data[CONF_FIRST_REGISTRATION_DATE] = new_data[CONF_PURCHASE_DATE]
+        new_data.pop(CONF_PURCHASE_DATE, None)
+        hass.config_entries.async_update_entry(entry, data=new_data)
     # Enregistre le véhicule dans les données persistées du coordinateur
     coordinator = await async_get_or_create_coordinator(hass)
     vehicle_id = entry.data["vehicle_id"]
@@ -632,7 +644,8 @@ async def async_setup_entry(
                 "brand": entry.data.get(CONF_BRAND, ""),
                 "model": entry.data.get(CONF_MODEL, ""),
                 "model_year": entry.data.get(CONF_MODEL_YEAR),
-                "purchase_date": entry.data.get(CONF_PURCHASE_DATE),
+                "first_registration_date": entry.data.get(CONF_FIRST_REGISTRATION_DATE)
+                or entry.data.get(CONF_PURCHASE_DATE),
                 "registration": entry.data.get(CONF_REGISTRATION, ""),
                 "tire_pressure_front": entry.data.get(CONF_TIRE_PRESSURE_FRONT),
                 "tire_pressure_rear": entry.data.get(CONF_TIRE_PRESSURE_REAR),

@@ -168,7 +168,7 @@ the stored name stays the stable ID, only the display changes.
 | `pitstop_log.update_odometer` | Update the odometer (optional dated reading). |
 | `pitstop_log.delete_odometer_point` | Delete a reading from the history. |
 | `pitstop_log.update_registration` | Update the registration. |
-| `pitstop_log.update_purchase_date` | Update the purchase date. |
+| `pitstop_log.update_purchase_date` | Update the first registration date. |
 | `pitstop_log.update_tire_pressure` | Set the recommended tyre pressures (front/rear, in bar; empty value clears the field). |
 | `pitstop_log.update_brand_model` | Brand, model, year, photo, registration, purchase. |
 | `pitstop_log.add_maintenance_done` | Add a logbook entry (multiple natures, invoice, nature reset). |
