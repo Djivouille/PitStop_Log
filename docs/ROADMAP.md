@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.fr.md"><img src="https://flagcdn.com/w40/fr.png" width="32" alt="Français"></a>
 
-Last updated: **v0.4.6** (branch `main`)
+Last updated: **v0.4.7-beta.1** (branch `main`)
 
 Priorities: **P1** = do now · **P2** = next · **P3** = later / idea
 
@@ -31,6 +31,7 @@ Nothing at the moment — [open an issue](https://github.com/Djivouille/PitStop_
 - [ ] Icons per maintenance nature in the logbook (battery 🔋, brakes 🛑, oil change 🛢️…) — `nature_icons` mapping (slug → `mdi:` icon), shown in the Lovelace card, sensors and config flow
 
 ## ✅ Shipped
+- [x] **Lovelace card** (`0.4.7-beta.1`): costs always shown with 2 decimals (PR #92), cost field accepts point OR comma for cents — card, config flow and services (PR #93), native calendar date picker on all date fields `#ps-date` / `#ps-pdate` / `#ps-m-date` (PR #94)
 - [x] **Full maintenance logbook PDF export** (handy when selling the vehicle): cover page (photo + configured info), table of all entries, then attachments page by page (full-page images, invoice PDFs merged page by page; link-page fallback) — 100% server-side pure Python, no dependency, offline — `pdf_export.py` + service `pitstop_log.export_pdf`, output in `/local/pitstop_log/exports/` (stable `0.4.3`, hardened merger `0.4.4-beta.1`)
 - [x] **PDF refinements** (`0.4.6-beta.6`): photos keep their EXIF portrait orientation (orientations 1–8 handled), and the history table ends with a **total cost + annual average** summary aligned on the Cost column
 - [x] **PDF pack** (`0.4.6`): history page shows ALL natures (word wrap, no « … »), history + attachments sorted newest-first, brand logo (SVG→vector) on the cover page, costs always 2 decimals with locale separator (FR `89,50 €` / EN `89.50 €`)

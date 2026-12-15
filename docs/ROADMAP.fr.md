@@ -2,7 +2,7 @@
 
 <a href="ROADMAP.md"><img src="https://flagcdn.com/w40/gb.png" width="32" alt="English"></a>
 
-Dernière mise à jour : **v0.4.6** (branche `main`)
+Dernière mise à jour : **v0.4.7-beta.1** (branche `main`)
 
 Priorités : **P1** = à faire maintenant · **P2** = ensuite · **P3** = plus tard / idée
 
@@ -31,6 +31,7 @@ Rien pour l'instant — [ouvre une issue](https://github.com/Djivouille/PitStop_
 - [ ] Icônes par nature d'entretien dans le carnet (batterie 🔋, freins 🛑, vidange 🛢️…) — mapping `nature_icons` (slug → icône `mdi:`), affiché dans la carte Lovelace, les capteurs et le config flow
 
 ## ✅ Livré
+- [x] **Carte Lovelace** (`0.4.7-beta.1`) : coûts toujours affichés à 2 décimales (PR #92), champ coût au point OU à la virgule — carte, config flow et services (PR #93), date picker calendrier natif sur tous les champs date `#ps-date` / `#ps-pdate` / `#ps-m-date` (PR #94)
 - [x] **Export PDF complet du carnet d'entretien** (pratique pour la revente du véhicule) : page de garde (photo + infos configurées), tableau de toutes les entrées, puis pièces jointes page par page (images pleine page, factures PDF fusionnées page par page ; repli en page-lien) — 100% côté serveur en Python pur, sans dépendance, hors-ligne — `pdf_export.py` + service `pitstop_log.export_pdf`, sortie dans `/local/pitstop_log/exports/` (stable `0.4.3`, mergeur renforcé `0.4.4-beta.1`)
 - [x] **Affinages PDF** (`0.4.6-beta.6`) : les photos conservent leur orientation portrait EXIF (orientations 1–8 gérées), et le tableau historique se termine par un **récapitulatif total des coûts + moyenne annuelle** aligné sur la colonne Coût
 - [x] **Pack PDF** (`0.4.6`) : page historique avec TOUTES les natures (retour à la ligne, plus de « … »), historique + pièces jointes triés du plus récent au plus ancien, logo de la marque (SVG→vectoriel) sur la page de garde, coûts toujours à 2 décimales avec séparateur localisé (FR `89,50 €` / EN `89.50 €`)
