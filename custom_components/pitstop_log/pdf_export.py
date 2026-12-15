@@ -9,9 +9,11 @@ ou chiffré, une page-annexe (infos + lien) est ajoutée à la place.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import zlib
+import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from typing import Any
 
@@ -787,11 +789,530 @@ def _read_bytes(path: str) -> bytes | None:
         return None
 
 
+# ---------------------------------------------------------------------------
+# Mini convertisseur SVG -> chemins vectoriels PDF (logos de marques)
+# ---------------------------------------------------------------------------
+# Sous-ensemble suffisant pour les SVG de brands/ : <path> dans <svg>/<g>,
+# fill / stroke / stroke-width / fill-rule (attribut ou style="..."),
+# transform translate/scale/matrix sur <g>, viewBox sur <svg>.
+# Commandes de path gérées : M m L l H h V v C c S s Q q T t A a Z z.
+
+
+def _affine_compose(m1: tuple, m2: tuple) -> tuple:
+    """Composer deux affines (a,b,c,d,e,f) : appliquer m1 puis m2."""
+    a1, b1, c1, d1, e1, f1 = m1
+    a2, b2, c2, d2, e2, f2 = m2
+    return (
+        a2 * a1 + c2 * b1,
+        b2 * a1 + d2 * b1,
+        a2 * c1 + c2 * d1,
+        b2 * c1 + d2 * d1,
+        a2 * e1 + c2 * f1 + e2,
+        b2 * e1 + d2 * f1 + f2,
+    )
+
+
+def _affine_apply(m: tuple, x: float, y: float) -> tuple[float, float]:
+    a, b, c, d, e, f = m
+    return (a * x + c * y + e, b * x + d * y + f)
+
+
+_IDENT = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+
+
+def _parse_transform(text: str | None) -> tuple:
+    """Parser translate(...) / scale(...) / matrix(...) -> affine."""
+    m = _IDENT
+    if not text:
+        return m
+    for name, args in re.findall(r"(\w+)\s*\(([^)]*)\)", text):
+        nums = [float(x) for x in re.split(r"[\s,]+", args.strip()) if x]
+        if name == "translate":
+            tx = nums[0] if nums else 0.0
+            ty = nums[1] if len(nums) > 1 else 0.0
+            t = (1.0, 0.0, 0.0, 1.0, tx, ty)
+        elif name == "scale":
+            sx = nums[0] if nums else 1.0
+            sy = nums[1] if len(nums) > 1 else sx
+            t = (sx, 0.0, 0.0, sy, 0.0, 0.0)
+        elif name == "matrix" and len(nums) >= 6:
+            t = tuple(float(v) for v in nums[:6])
+        else:
+            continue
+        # SVG : transform="A B" = matrice A·B -> B s'applique AVANT A au point
+        m = _affine_compose(t, m)
+    return m
+
+
+_SVG_NAMED_COLORS = {
+    "black": (0.0, 0.0, 0.0),
+    "white": (1.0, 1.0, 1.0),
+    "red": (1.0, 0.0, 0.0),
+    "green": (0.0, 0.5, 0.0),
+    "blue": (0.0, 0.0, 1.0),
+    "yellow": (1.0, 1.0, 0.0),
+    "gray": (0.5, 0.5, 0.5),
+    "grey": (0.5, 0.5, 0.5),
+}
+
+
+def _svg_color(value, default=(0.0, 0.0, 0.0)):
+    """'#rrggbb' / '#rgb' / nom simple -> tuple RGB 0..1 ; 'none' -> None."""
+    if value is None:
+        return default
+    v = str(value).strip().lower()
+    if v in ("", "none", "transparent"):
+        return None
+    if v.startswith("#"):
+        h = v[1:]
+        try:
+            if len(h) == 3:
+                return tuple(int(c * 2, 16) / 255.0 for c in h)
+            if len(h) >= 6:
+                return (
+                    int(h[0:2], 16) / 255.0,
+                    int(h[2:4], 16) / 255.0,
+                    int(h[4:6], 16) / 255.0,
+                )
+        except ValueError:
+            return default
+        return default
+    return _SVG_NAMED_COLORS.get(v, default)
+
+
+def _parse_style(style: str | None) -> dict:
+    """Parser un attribut style="fill:#fff;stroke:none" -> dict."""
+    out: dict[str, str] = {}
+    for part in str(style or "").split(";"):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            out[k.strip().lower()] = v.strip()
+    return out
+
+
+def _fmt_num(v: float) -> str:
+    s = f"{v:.3f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
+_SVG_NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
+
+
+def _svg_arc_to_cubics(x0, y0, rx, ry, phi_deg, large, sweep, x1, y1):
+    """Arc SVG (paramétrage endpoint) -> liste de cubiques ((c1),(c2),(p))."""
+    rx, ry = abs(rx), abs(ry)
+    if rx == 0 or ry == 0 or (x0 == x1 and y0 == y1):
+        return []
+    phi = math.radians(phi_deg)
+    cos_p, sin_p = math.cos(phi), math.sin(phi)
+    dx, dy = (x0 - x1) / 2.0, (y0 - y1) / 2.0
+    x1p = cos_p * dx + sin_p * dy
+    y1p = -sin_p * dx + cos_p * dy
+    lam = (x1p / rx) ** 2 + (y1p / ry) ** 2
+    if lam > 1:
+        s = math.sqrt(lam)
+        rx *= s
+        ry *= s
+    num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p
+    den = rx * rx * y1p * y1p + ry * ry * x1p * x1p
+    co = math.sqrt(max(0.0, num / den)) if den else 0.0
+    if bool(large) == bool(sweep):
+        co = -co
+    cxp = co * rx * y1p / ry
+    cyp = -co * ry * x1p / rx
+    cx = cos_p * cxp - sin_p * cyp + (x0 + x1) / 2.0
+    cy = sin_p * cxp + cos_p * cyp + (y0 + y1) / 2.0
+
+    def angle(ux, uy, vx, vy):
+        dot = ux * vx + uy * vy
+        n = math.hypot(ux, uy) * math.hypot(vx, vy)
+        a = math.acos(max(-1.0, min(1.0, dot / n))) if n else 0.0
+        if ux * vy - uy * vx < 0:
+            a = -a
+        return a
+
+    theta1 = angle(1.0, 0.0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+    dtheta = angle(
+        (x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry
+    )
+    if not sweep and dtheta > 0:
+        dtheta -= 2 * math.pi
+    elif sweep and dtheta < 0:
+        dtheta += 2 * math.pi
+    segs = max(1, int(math.ceil(abs(dtheta) / (math.pi / 2.0))))
+    delta = dtheta / segs
+
+    def pt(tt):
+        return (
+            cx + rx * math.cos(tt) * cos_p - ry * math.sin(tt) * sin_p,
+            cy + rx * math.cos(tt) * sin_p + ry * math.sin(tt) * cos_p,
+        )
+
+    def deriv(tt):
+        return (
+            -rx * math.sin(tt) * cos_p - ry * math.cos(tt) * sin_p,
+            -rx * math.sin(tt) * sin_p + ry * math.cos(tt) * cos_p,
+        )
+
+    cubics = []
+    t = theta1
+    for _ in range(segs):
+        t2 = t + delta
+        k = 4.0 / 3.0 * math.tan(delta / 4.0)
+        p1 = pt(t)
+        p2 = pt(t2)
+        d1 = deriv(t)
+        d2 = deriv(t2)
+        c1 = (p1[0] + k * d1[0], p1[1] + k * d1[1])
+        c2 = (p2[0] - k * d2[0], p2[1] - k * d2[1])
+        cubics.append((c1, c2, p2))
+        t = t2
+    return cubics
+
+
+def _svg_path_ops(d: str, m: tuple) -> list[bytes]:
+    """Convertir un attribut d SVG en opérateurs de tracé PDF (affine m appliquée).
+
+    Lexer dédié : les flags des arcs (A/a) sont des caractères 0/1 accolables
+    (ex. « A12 12 0 000 12 » = rx ry rot large sweep x y), donc lus 1 par 1.
+    """
+    ops: list[bytes] = []
+    cur = [0.0, 0.0]
+    sub_start = [0.0, 0.0]
+    prev_cubic: tuple[float, float] | None = None
+    prev_quad: tuple[float, float] | None = None
+    n = len(d)
+    i = 0
+    cmd: str | None = None
+
+    def pt(x, y):
+        return _affine_apply(m, x, y)
+
+    def skip_sep(i):
+        while i < n and d[i] in " \t\r\n,":
+            i += 1
+        return i
+
+    def read_num(i):
+        i = skip_sep(i)
+        mch = _SVG_NUM.match(d, i)
+        if not mch:
+            return None, i
+        return float(mch.group(0)), mch.end()
+
+    def read_flag(i):
+        i = skip_sep(i)
+        if i < n and d[i] in "01":
+            return d[i] == "1", i + 1
+        v, i2 = read_num(i)
+        return (v is not None and v != 0), i2
+
+    def emit_m(x, y):
+        p = pt(x, y)
+        ops.append(f"{_fmt_num(p[0])} {_fmt_num(p[1])} m".encode())
+
+    def emit_l(x, y):
+        p = pt(x, y)
+        ops.append(f"{_fmt_num(p[0])} {_fmt_num(p[1])} l".encode())
+
+    def emit_c(c1, c2, p):
+        pc1, pc2, pp = pt(*c1), pt(*c2), pt(*p)
+        ops.append(
+            f"{_fmt_num(pc1[0])} {_fmt_num(pc1[1])} {_fmt_num(pc2[0])} {_fmt_num(pc2[1])} {_fmt_num(pp[0])} {_fmt_num(pp[1])} c".encode()
+        )
+
+    def read_nums(i, count):
+        vals = []
+        for _ in range(count):
+            v, i = read_num(i)
+            if v is None:
+                return None, i
+            vals.append(v)
+        return vals, i
+
+    while i < n:
+        ch = d[i]
+        if ch in "MmLlHhVvCcSsQqTtAaZz":
+            cmd = ch
+            i += 1
+            if cmd.upper() == "Z":
+                ops.append(b"h")
+                cur = list(sub_start)
+                prev_cubic = prev_quad = None
+                cmd = None
+            continue
+        if cmd is None:
+            i = skip_sep(i)
+            continue
+        base = cmd.upper()
+        rel = cmd.islower()
+        if base == "M":
+            vals, i = read_nums(i, 2)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x, y = vals
+            if rel:
+                x += cur[0]
+                y += cur[1]
+            emit_m(x, y)
+            cur = [x, y]
+            sub_start = [x, y]
+            prev_cubic = prev_quad = None
+            cmd = "l" if rel else "L"
+        elif base == "L":
+            vals, i = read_nums(i, 2)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x, y = vals
+            if rel:
+                x += cur[0]
+                y += cur[1]
+            emit_l(x, y)
+            cur = [x, y]
+            prev_cubic = prev_quad = None
+        elif base == "H":
+            vals, i = read_nums(i, 1)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x = vals[0] + (cur[0] if rel else 0.0)
+            emit_l(x, cur[1])
+            cur[0] = x
+            prev_cubic = prev_quad = None
+        elif base == "V":
+            vals, i = read_nums(i, 1)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            y = vals[0] + (cur[1] if rel else 0.0)
+            emit_l(cur[0], y)
+            cur[1] = y
+            prev_cubic = prev_quad = None
+        elif base == "C":
+            vals, i = read_nums(i, 6)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x1, y1, x2, y2, x, y = vals
+            if rel:
+                x1 += cur[0]; y1 += cur[1]
+                x2 += cur[0]; y2 += cur[1]
+                x += cur[0]; y += cur[1]
+            emit_c((x1, y1), (x2, y2), (x, y))
+            prev_cubic = (x2, y2)
+            cur = [x, y]
+            prev_quad = None
+        elif base == "S":
+            vals, i = read_nums(i, 4)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x2, y2, x, y = vals
+            if rel:
+                x2 += cur[0]; y2 += cur[1]
+                x += cur[0]; y += cur[1]
+            if prev_cubic is not None:
+                x1 = 2 * cur[0] - prev_cubic[0]
+                y1 = 2 * cur[1] - prev_cubic[1]
+            else:
+                x1, y1 = cur
+            emit_c((x1, y1), (x2, y2), (x, y))
+            prev_cubic = (x2, y2)
+            cur = [x, y]
+            prev_quad = None
+        elif base == "Q":
+            vals, i = read_nums(i, 4)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x1, y1, x, y = vals
+            if rel:
+                x1 += cur[0]; y1 += cur[1]
+                x += cur[0]; y += cur[1]
+            emit_c(
+                (cur[0] + 2.0 / 3.0 * (x1 - cur[0]), cur[1] + 2.0 / 3.0 * (y1 - cur[1])),
+                (x + 2.0 / 3.0 * (x1 - x), y + 2.0 / 3.0 * (y1 - y)),
+                (x, y),
+            )
+            prev_quad = (x1, y1)
+            cur = [x, y]
+            prev_cubic = None
+        elif base == "T":
+            vals, i = read_nums(i, 2)
+            if not vals:
+                # pas un nombre ici : si c'est une lettre de commande elle sera
+                # lue au tour suivant, sinon on avance pour éviter une boucle infinie
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x, y = vals
+            if rel:
+                x += cur[0]
+                y += cur[1]
+            if prev_quad is not None:
+                x1 = 2 * cur[0] - prev_quad[0]
+                y1 = 2 * cur[1] - prev_quad[1]
+            else:
+                x1, y1 = cur
+            emit_c(
+                (cur[0] + 2.0 / 3.0 * (x1 - cur[0]), cur[1] + 2.0 / 3.0 * (y1 - cur[1])),
+                (x + 2.0 / 3.0 * (x1 - x), y + 2.0 / 3.0 * (y1 - y)),
+                (x, y),
+            )
+            prev_quad = (x1, y1)
+            cur = [x, y]
+            prev_cubic = None
+        elif base == "A":
+            rx, i = read_num(i)
+            ry, i = read_num(i)
+            phi, i = read_num(i)
+            large, i = read_flag(i)
+            sweep, i = read_flag(i)
+            vals, i = read_nums(i, 2)
+            if rx is None or ry is None or phi is None or not vals:
+                if not (i < n and d[i] in "MmLlHhVvCcSsQqTtAaZz"):
+                    i += 1
+                continue
+            x, y = vals
+            if rel:
+                x += cur[0]
+                y += cur[1]
+            for c1, c2, p in _svg_arc_to_cubics(
+                cur[0], cur[1], rx, ry, phi, large, sweep, x, y
+            ):
+                emit_c(c1, c2, p)
+            cur = [x, y]
+            prev_cubic = prev_quad = None
+        else:
+            i = skip_sep(i)
+    return ops
+
+
+def _svg_walk(elem, state: dict, m: tuple, out: list[bytes]) -> None:
+    """Parcourir l'arbre SVG en héritant fill/stroke/transform, émettre les paths."""
+    tag = elem.tag.split("}")[-1] if isinstance(elem.tag, str) else ""
+    if tag in ("defs", "metadata", "title", "desc", "style"):
+        return
+    style = _parse_style(elem.get("style"))
+
+    def attr(key, cur):
+        return style.get(key, elem.get(key, cur))
+
+    new = {
+        "fill": attr("fill", state["fill"]),
+        "stroke": attr("stroke", state["stroke"]),
+        "stroke_width": attr("stroke-width", state["stroke_width"]),
+        "fill_rule": attr("fill-rule", state["fill_rule"]),
+    }
+    # le transform de l'élément s'applique AVANT le mapping viewBox -> boîte PDF
+    m2 = _affine_compose(_parse_transform(elem.get("transform")), m)
+    if tag == "path":
+        path_ops = _svg_path_ops(elem.get("d", ""), m2)
+        if path_ops:
+            fill = _svg_color(new["fill"], default=(0.0, 0.0, 0.0))
+            stroke = _svg_color(new["stroke"], default=None)
+            try:
+                sw = float(new["stroke_width"]) if new["stroke_width"] else 1.0
+            except ValueError:
+                sw = 1.0
+            a, b, c, d, _e, _f = m2
+            scale = math.sqrt(abs(a * d - b * c)) or 1.0
+            out.append(b"q")
+            if fill is not None:
+                out.append(f"{fill[0]:.3f} {fill[1]:.3f} {fill[2]:.3f} rg".encode())
+            if stroke is not None:
+                out.append(f"{stroke[0]:.3f} {stroke[1]:.3f} {stroke[2]:.3f} RG".encode())
+                out.append(f"{_fmt_num(sw * scale)} w".encode())
+            out.extend(path_ops)
+            evenodd = str(new["fill_rule"]).strip().lower() == "evenodd"
+            if fill is not None and stroke is not None:
+                out.append(b"B*" if evenodd else b"B")
+            elif fill is not None:
+                out.append(b"f*" if evenodd else b"f")
+            else:
+                out.append(b"S")
+            out.append(b"Q")
+    for child in elem:
+        _svg_walk(child, new, m2, out)
+
+
+def _svg_to_pdf_ops(
+    data: bytes, box_x: float, box_y: float, box_w: float, box_h: float
+) -> list[bytes]:
+    """Convertir un SVG en opérateurs PDF tracés dans la boîte (x, y, w, h).
+
+    box_y est le BAS de la boîte en coordonnées PDF (y vers le haut) ; le
+    viewBox SVG (y vers le bas) est mis à l'échelle (conservé) et centré,
+    avec retournement de l'axe Y.
+    """
+    root = ET.fromstring(data)
+    vb = root.get("viewBox")
+    if vb:
+        parts = [float(v) for v in re.split(r"[\s,]+", vb.strip()) if v]
+        vx, vy, vw, vh = (parts + [0.0, 0.0, 24.0, 24.0])[:4]
+    else:
+        w = float(re.sub(r"[^0-9.]", "", root.get("width") or "24") or 24)
+        h = float(re.sub(r"[^0-9.]", "", root.get("height") or "24") or 24)
+        vx, vy, vw, vh = 0.0, 0.0, w, h
+    if vw <= 0 or vh <= 0:
+        return []
+    s = min(box_w / vw, box_h / vh)
+    e = box_x + (box_w - vw * s) / 2.0 - s * vx
+    f = box_y + box_h + s * vy
+    pdf_m = (s, 0.0, 0.0, -s, e, f)
+    out: list[bytes] = []
+    state = {"fill": "#000000", "stroke": None, "stroke_width": "1", "fill_rule": "nonzero"}
+    _svg_walk(root, state, pdf_m, out)
+    return out
+
+
+def _cover_logo_ops(vehicle: dict) -> list[bytes]:
+    """Logo de la marque (SVG brands/) en haut à droite de la page de garde."""
+    url = str(vehicle.get("brand_logo") or "")
+    name = os.path.basename(url.split("?")[0]) if url else ""
+    if not name.lower().endswith(".svg"):
+        return []
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brands", name)
+    data = _read_bytes(path)
+    if not data:
+        return []
+    box = 36.0
+    try:
+        return _svg_to_pdf_ops(data, PAGE_W - MARGIN - box, PAGE_H - 86.0 - box, box, box)
+    except Exception:
+        _LOGGER.warning("Logo SVG illisible, ignoré dans le PDF : %s", name, exc_info=True)
+        return []
+
+
 def _cover_page(doc: PdfDoc, config_path: str, vehicle: dict, lang: str, page_index: int) -> None:
     L = LABELS.get(lang, LABELS["en"])
     ops: list[bytes] = []
     ops.append(op_text_centered(PAGE_H - 90, 24, True, L["cover_title"]))
     ops.append(op_text_centered(PAGE_H - 118, 16, False, vehicle.get("name") or ""))
+    ops.extend(_cover_logo_ops(vehicle))
     photo_url = vehicle.get("photo") or ""
     photo_data = _read_bytes(_file_path(config_path, PHOTOS_DIR, photo_url)) if photo_url else None
     info_y = PAGE_H - 170
